@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+# Django
+*.log
+staticfiles/
+media/
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+.env.example
+# Tooling caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

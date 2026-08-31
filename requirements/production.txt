@@ -1,0 +1,5 @@
+# requirements/production.txt   → prod-only deps
+-r base.txt
+gunicorn>=23,<24
+whitenoise>=6.7,<7
+sentry-sdk>=2,<3

@@ -1,0 +1,9 @@
+# requirements/local.txt   → dev + test tooling
+-r base.txt
+pytest>=8.3,<9
+pytest-django>=4.9,<5
+factory-boy>=3.3,<4
+ruff>=0.6,<1
+mypy>=1.11,<2
+django-stubs[compatible-mypy]>=5.1,<6
+pre-commit>=3.8,<5
