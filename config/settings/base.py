@@ -40,6 +40,7 @@ LOCAL_APPS = [
     "apps.trips",
     "apps.pricing",
     "apps.bookings",
+    "apps.payments",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -138,3 +139,9 @@ SPECTACULAR_SETTINGS = {
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 BOOKING_HOLD_SECONDS = env.int("BOOKING_HOLD_SECONDS", default=600)  # 10-minute hold
 TESTING = False
+
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="mock")  # "mock" | "onafriq"
+PAYMENTS_WEBHOOK_SECRET = env("PAYMENTS_WEBHOOK_SECRET", default="dev-webhook-secret")
+ONAFRIQ_BASE_URL = env("ONAFRIQ_BASE_URL", default="")
+ONAFRIQ_API_KEY = env("ONAFRIQ_API_KEY", default="")
+ONAFRIQ_API_SECRET = env("ONAFRIQ_API_SECRET", default="")

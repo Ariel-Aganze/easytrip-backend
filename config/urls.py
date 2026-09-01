@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/v1/admin/", include("apps.pricing.api.urls")),
     path("api/v1/bookings/", include("apps.bookings.api.urls")),
     path("api/v1/", include("apps.bookings.api.public_urls")),
+    path("api/v1/payments/", include("apps.payments.api.urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
