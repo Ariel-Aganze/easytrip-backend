@@ -34,6 +34,7 @@ LOCAL_APPS = [
     "apps.common",
     "apps.accounts",
     "apps.geo",
+    "apps.operators",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -94,6 +95,9 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # --- Django REST Framework --------------------------------------------------
 REST_FRAMEWORK = {
