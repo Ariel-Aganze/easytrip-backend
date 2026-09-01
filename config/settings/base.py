@@ -39,6 +39,7 @@ LOCAL_APPS = [
     "apps.routing",
     "apps.trips",
     "apps.pricing",
+    "apps.bookings",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -133,3 +134,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+BOOKING_HOLD_SECONDS = env.int("BOOKING_HOLD_SECONDS", default=600)  # 10-minute hold
+TESTING = False
