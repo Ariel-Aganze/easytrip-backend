@@ -37,6 +37,7 @@ LOCAL_APPS = [
     "apps.operators",
     "apps.fleet",
     "apps.routing",
+    "apps.trips",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 

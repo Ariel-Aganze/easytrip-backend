@@ -23,6 +23,8 @@ urlpatterns = [
     path("api/v1/admin/operators/", include("apps.operators.api.admin_urls")),
     path("api/v1/fleet/", include("apps.fleet.api.urls")),
     path("api/v1/routing/", include("apps.routing.api.urls")),
+    path("api/v1/operator/", include("apps.trips.api.operator_urls")),
+    path("api/v1/trips/", include("apps.trips.api.public_urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

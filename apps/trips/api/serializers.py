@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+from rest_framework import serializers
+
+from apps.fleet.api.serializers import SeatSerializer
+from apps.fleet.models import Vehicle
+from apps.geo.models import Currency
+from apps.routing.models import Route
+
+from ..models import Trip
+
+
+class TripManagementSerializer(serializers.ModelSerializer):
+    """Operator-facing create/update/read."""
+
+    route = serializers.PrimaryKeyRelatedField(queryset=Route.objects.all())
+    vehicle = serializers.PrimaryKeyRelatedField(queryset=Vehicle.objects.all())
+    currency = serializers.SlugRelatedField(slug_field="code", queryset=Currency.objects.all())
+    seats_available = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Trip
+        fields = [
+            "id",
+            "route",
+            "vehicle",
+            "departure_datetime",
+            "arrival_datetime",
+            "price",
+            "currency",
+            "status",
+            "total_seats",
+            "seats_booked",
+            "seats_available",
+            "published_at",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "status",
+            "total_seats",
+            "seats_booked",
+            "seats_available",
+            "published_at",
+            "created_at",
+        ]
+
+
+class TripSearchResultSerializer(serializers.ModelSerializer):
+    """Public search result row."""
+
+    operator_name = serializers.CharField(source="operator.display_name", read_only=True)
+    origin = serializers.CharField(source="route.origin.name", read_only=True)
+    destination = serializers.CharField(source="route.destination.name", read_only=True)
+    vehicle_type = serializers.CharField(source="vehicle.vehicle_type.name", read_only=True)
+    amenities = serializers.JSONField(source="vehicle.amenities", read_only=True)
+    currency = serializers.CharField(source="currency.code", read_only=True)
+    seats_available = serializers.IntegerField(read_only=True)
+    duration_minutes = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Trip
+        fields = [
+            "id",
+            "operator_name",
+            "origin",
+            "destination",
+            "departure_datetime",
+            "arrival_datetime",
+            "duration_minutes",
+            "price",
+            "currency",
+            "seats_available",
+            "vehicle_type",
+            "amenities",
+        ]
+
+
+class TripDetailSerializer(TripSearchResultSerializer):
+    """Public trip detail, including the seat map for selection."""
+
+    total_seats = serializers.IntegerField(read_only=True)
+    seat_selection_mode = serializers.CharField(
+        source="vehicle.seat_selection_mode", read_only=True
+    )
+    seats = SeatSerializer(source="vehicle.seats", many=True, read_only=True)
+
+    class Meta(TripSearchResultSerializer.Meta):
+        fields = TripSearchResultSerializer.Meta.fields + [
+            "total_seats",
+            "seat_selection_mode",
+            "seats",
+        ]
