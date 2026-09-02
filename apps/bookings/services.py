@@ -13,6 +13,7 @@ from apps.trips.models import Trip
 
 from .locks import acquire_holds, is_held, release_holds
 from .models import Booking, Passenger, SeatOccupancy
+from .signals import booking_cancelled, booking_confirmed
 
 
 def _next_reference() -> str:
@@ -139,6 +140,7 @@ def confirm_booking(*, booking: Booking) -> Booking:
     booking.confirmed_at = timezone.now()
     booking.save(update_fields=["status", "confirmed_at", "updated_at"])
     release_holds(trip.id, seats, booking.reference)
+    booking_confirmed.send(sender=Booking, booking=booking)
     return booking
 
 
@@ -162,6 +164,7 @@ def cancel_booking(*, booking: Booking) -> Booking:
     booking.cancelled_at = timezone.now()
     booking.save(update_fields=["status", "cancelled_at", "updated_at"])
     # Money refunds are handled by the refunds step.
+    booking_cancelled.send(sender=Booking, booking=booking)
     return booking
 
 

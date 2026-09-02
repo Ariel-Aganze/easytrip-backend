@@ -7,3 +7,4 @@ django-cors-headers>=4.4,<4.6
 drf-spectacular>=0.28,<0.29
 djangorestframework-simplejwt>=5.3,<6
 requests>=2.32,<3
+qrcode>=7.4,<9
