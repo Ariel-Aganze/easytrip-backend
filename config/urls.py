@@ -33,6 +33,8 @@ urlpatterns = [
     path("api/v1/operator/", include("apps.ticketing.api.operator_urls")),
     path("api/v1/refunds/", include("apps.refunds.api.urls")),
     path("api/v1/admin/refunds/", include("apps.refunds.api.admin_urls")),
+    path("api/v1/reviews/", include("apps.ratings.api.urls")),
+    path("api/v1/operators/", include("apps.ratings.api.public_urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
