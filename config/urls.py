@@ -31,6 +31,8 @@ urlpatterns = [
     path("api/v1/payments/", include("apps.payments.api.urls")),
     path("api/v1/tickets/", include("apps.ticketing.api.urls")),
     path("api/v1/operator/", include("apps.ticketing.api.operator_urls")),
+    path("api/v1/refunds/", include("apps.refunds.api.urls")),
+    path("api/v1/admin/refunds/", include("apps.refunds.api.admin_urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
