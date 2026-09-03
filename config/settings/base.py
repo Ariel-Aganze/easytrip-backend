@@ -44,6 +44,7 @@ LOCAL_APPS = [
     "apps.ticketing",
     "apps.refunds",
     "apps.ratings",
+    "apps.notifications",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -148,3 +149,12 @@ PAYMENTS_WEBHOOK_SECRET = env("PAYMENTS_WEBHOOK_SECRET", default="dev-webhook-se
 ONAFRIQ_BASE_URL = env("ONAFRIQ_BASE_URL", default="")
 ONAFRIQ_API_KEY = env("ONAFRIQ_API_KEY", default="")
 ONAFRIQ_API_SECRET = env("ONAFRIQ_API_SECRET", default="")
+
+NOTIFICATIONS_FORCE_CONSOLE = env.bool("NOTIFICATIONS_FORCE_CONSOLE", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="EASYTRIP <no-reply@easytrip.africa>")
+SMS_API_URL = env("SMS_API_URL", default="")
+SMS_API_KEY = env("SMS_API_KEY", default="")
+WHATSAPP_API_URL = env("WHATSAPP_API_URL", default="")
+WHATSAPP_API_KEY = env("WHATSAPP_API_KEY", default="")
+PUSH_API_URL = env("PUSH_API_URL", default="")
+PUSH_API_KEY = env("PUSH_API_KEY", default="")
