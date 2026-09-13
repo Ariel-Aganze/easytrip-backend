@@ -93,7 +93,11 @@ def _settle_successful_payment(payment: Payment) -> None:
 
     booking.refresh_from_db()
     if booking.status == Booking.Status.CONFIRMED:
-        initiate_payout(booking=booking)
+        from apps.common.tasks import enqueue
+
+        from .tasks import initiate_payout_task
+
+        enqueue(initiate_payout_task, str(booking.id))
 
 
 # --- Operator payout --------------------------------------------------------

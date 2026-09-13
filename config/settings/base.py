@@ -159,3 +159,27 @@ WHATSAPP_API_URL = env("WHATSAPP_API_URL", default="")
 WHATSAPP_API_KEY = env("WHATSAPP_API_KEY", default="")
 PUSH_API_URL = env("PUSH_API_URL", default="")
 PUSH_API_KEY = env("PUSH_API_KEY", default="")
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/1")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://localhost:6379/1")
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_TIMEZONE = "UTC"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+
+CELERY_BEAT_SCHEDULE = {
+    "expire-stale-bookings": {
+        "task": "apps.bookings.tasks.expire_stale_bookings_task",
+        "schedule": 300,  # every 5 minutes
+    },
+    "retry-failed-payouts": {
+        "task": "apps.payments.tasks.retry_failed_payouts_task",
+        "schedule": 900,  # every 15 minutes
+    },
+    "retry-failed-notifications": {
+        "task": "apps.notifications.tasks.retry_failed_notifications_task",
+        "schedule": 900,
+    },
+}

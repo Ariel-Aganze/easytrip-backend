@@ -94,7 +94,12 @@ def dispatch(*, user, event, context: dict, related_id: str | None = None) -> li
             dedupe_key=dedupe,
             metadata=context,
         )
-        sent.append(_send(notification))
+        from apps.common.tasks import enqueue
+
+        from .tasks import send_notification_task
+
+        enqueue(send_notification_task, str(notification.id))
+        sent.append(notification)
     return sent
 
 
