@@ -46,6 +46,7 @@ LOCAL_APPS = [
     "apps.ratings",
     "apps.notifications",
     "apps.search",
+    "apps.dashboards",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
