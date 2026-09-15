@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.operators.selectors import get_operator_for_user
+from apps.operators.selectors import get_operator_for_user, is_active_agent_of
 from apps.trips.models import Trip
 
 from .. import services
@@ -82,6 +82,7 @@ class TripManifestView(APIView):
             request.user.is_superuser
             or request.user.role == "ADMIN"
             or (operator and operator.id == trip.operator_id)
+            or is_active_agent_of(request.user, trip.operator_id)
         )
         if not allowed:
             raise PermissionDenied("You cannot view this manifest.")

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Operator, OperatorDocument, PayoutAccount
+from .models import AgentMembership, Operator, OperatorDocument, PayoutAccount
 
 
 class OperatorDocumentInline(admin.TabularInline):
@@ -30,3 +30,11 @@ class OperatorAdmin(admin.ModelAdmin):
     autocomplete_fields = ["user", "country", "verified_by"]
     readonly_fields = ["created_at", "updated_at", "submitted_at", "verified_at"]
     inlines = [OperatorDocumentInline, PayoutAccountInline]
+
+
+@admin.register(AgentMembership)
+class AgentMembershipAdmin(admin.ModelAdmin):
+    list_display = ["user", "operator", "status", "created_at"]
+    list_filter = ["status"]
+    search_fields = ["user__phone_number", "operator__display_name"]
+    autocomplete_fields = ["operator", "user", "created_by"]

@@ -126,3 +126,42 @@ class PayoutAccount(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.provider}:{self.msisdn}"
+
+
+# 📄 apps/operators/models.py   → ADD at the end of the file
+class AgentMembership(BaseModel):
+    """Links an agent (user) to an operator they may act for (scan, manifests)."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Active")
+        REVOKED = "REVOKED", _("Revoked")
+
+    operator = models.ForeignKey(
+        Operator, on_delete=models.CASCADE, related_name="agent_memberships"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent_memberships"
+    )
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.ACTIVE, db_index=True
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="agents_added",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["operator", "user"],
+                condition=models.Q(status="ACTIVE"),
+                name="uq_active_agent_membership",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} @ {self.operator_id} [{self.status}]"

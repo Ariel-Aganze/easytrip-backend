@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
 from apps.common.exceptions import ApplicationError
 
-from .models import Operator, OperatorDocument, PayoutAccount
+from .models import AgentMembership, Operator, OperatorDocument, PayoutAccount
 
 
 @transaction.atomic
@@ -132,3 +133,40 @@ def add_payout_account(
         currency=currency,
         is_default=make_default,
     )
+
+
+@transaction.atomic
+def add_agent(*, operator: Operator, phone_number: str, added_by) -> AgentMembership:
+    User = get_user_model()
+    user = User.objects.filter(phone_number=phone_number).first()
+    if user is None:
+        raise ApplicationError("No user with this phone number. Ask them to register first.")
+    if user.id == operator.user_id:
+        raise ApplicationError("You cannot add yourself as an agent.")
+    if AgentMembership.objects.filter(
+        operator=operator, user=user, status=AgentMembership.Status.ACTIVE
+    ).exists():
+        raise ApplicationError("This agent is already active.")
+    membership = AgentMembership.objects.create(operator=operator, user=user, created_by=added_by)
+    if user.role == user.Role.CUSTOMER:
+        user.role = user.Role.AGENT
+        user.save(update_fields=["role"])
+    return membership
+
+
+@transaction.atomic
+def revoke_agent(*, operator: Operator, membership: AgentMembership) -> AgentMembership:
+    if membership.operator_id != operator.id:
+        raise ApplicationError("This agent does not belong to your operator.")
+    if membership.status != AgentMembership.Status.ACTIVE:
+        return membership
+    membership.status = AgentMembership.Status.REVOKED
+    membership.save(update_fields=["status", "updated_at"])
+    user = membership.user
+    still_agent = AgentMembership.objects.filter(
+        user=user, status=AgentMembership.Status.ACTIVE
+    ).exists()
+    if not still_agent and user.role == user.Role.AGENT:
+        user.role = user.Role.CUSTOMER
+        user.save(update_fields=["role"])
+    return membership

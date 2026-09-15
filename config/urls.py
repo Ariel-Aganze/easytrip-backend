@@ -39,6 +39,8 @@ urlpatterns = [
     path("api/v1/search/", include("apps.search.api.urls")),
     path("api/v1/operator/", include("apps.dashboards.api.operator_urls")),
     path("api/v1/admin/", include("apps.dashboards.api.admin_urls")),
+    path("api/v1/operator/agents/", include("apps.operators.api.agent_urls")),
+    path("api/v1/agent/", include("apps.operators.api.agent_self_urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

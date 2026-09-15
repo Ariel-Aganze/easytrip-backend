@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from apps.geo.models import Country, Currency
 
-from ..models import Operator, OperatorDocument, PayoutAccount
+from ..models import AgentMembership, Operator, OperatorDocument, PayoutAccount
 
 
 class PayoutAccountSerializer(serializers.ModelSerializer):
@@ -92,3 +92,17 @@ class OperatorAdminSerializer(OperatorSerializer):
 
 class RejectSerializer(serializers.Serializer):
     reason = serializers.CharField()
+
+
+class AgentMembershipSerializer(serializers.ModelSerializer):
+    agent_name = serializers.CharField(source="user.full_name", read_only=True)
+    agent_phone = serializers.CharField(source="user.phone_number", read_only=True)
+
+    class Meta:
+        model = AgentMembership
+        fields = ["id", "agent_name", "agent_phone", "status", "created_at"]
+        read_only_fields = fields
+
+
+class AddAgentSerializer(serializers.Serializer):
+    phone_number = serializers.CharField(max_length=16)

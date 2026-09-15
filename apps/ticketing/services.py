@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.common.exceptions import ApplicationError
-from apps.operators.selectors import get_operator_for_user
+from apps.operators.selectors import get_operator_for_user, is_active_agent_of
 from apps.trips.models import Trip
 
 from .models import Ticket
@@ -50,6 +50,8 @@ def _ensure_can_scan(*, ticket: Ticket, user) -> None:
         return
     operator = get_operator_for_user(user)
     if operator and operator.id == ticket.trip.operator_id:
+        return
+    if is_active_agent_of(user, ticket.trip.operator_id):
         return
     raise ApplicationError("You are not allowed to check in this ticket.")
 

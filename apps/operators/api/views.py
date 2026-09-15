@@ -10,9 +10,16 @@ from rest_framework.views import APIView
 from apps.common.permissions import IsAdministrator
 
 from .. import services
-from ..models import Operator
-from ..selectors import get_operator_for_user, operators_by_status
+from ..models import AgentMembership, Operator
+from ..selectors import (
+    agents_for_operator,
+    get_operator_for_user,
+    operators_by_status,
+    operators_for_agent,
+)
 from .serializers import (
+    AddAgentSerializer,
+    AgentMembershipSerializer,
     OperatorAdminSerializer,
     OperatorDocumentSerializer,
     OperatorDocumentUploadSerializer,
@@ -147,3 +154,34 @@ class AdminOperatorReactivateView(APIView):
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
         )
         return Response(OperatorSerializer(operator).data)
+
+
+class AgentListCreateView(APIView):
+    def get(self, request):
+        return Response(
+            AgentMembershipSerializer(agents_for_operator(_my_operator(request)), many=True).data
+        )
+
+    def post(self, request):
+        serializer = AddAgentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        membership = services.add_agent(
+            operator=_my_operator(request),
+            phone_number=serializer.validated_data["phone_number"],
+            added_by=request.user,
+        )
+        return Response(AgentMembershipSerializer(membership).data, status=status.HTTP_201_CREATED)
+
+
+class AgentRevokeView(APIView):
+    def post(self, request, pk):
+        membership = get_object_or_404(AgentMembership, pk=pk)
+        membership = services.revoke_agent(operator=_my_operator(request), membership=membership)
+        return Response(AgentMembershipSerializer(membership).data)
+
+
+class MyOperatorsView(APIView):
+    """For an agent: which operators they may act for."""
+
+    def get(self, request):
+        return Response(OperatorSerializer(operators_for_agent(request.user), many=True).data)
