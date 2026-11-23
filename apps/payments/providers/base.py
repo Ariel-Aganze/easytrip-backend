@@ -40,3 +40,8 @@ class PaymentProvider(ABC):
 
     @abstractmethod
     def parse_webhook(self, payload: dict) -> WebhookEventData: ...
+
+    def query_status(self, *, reference: str, kind: str = "payment") -> ProviderResult:
+        """Ask the provider where a collection/payout stands (used when a webhook
+        never arrives). Default: unknown, i.e. still PENDING."""
+        return ProviderResult(provider_reference="", status="PENDING", raw={"unsupported": True})

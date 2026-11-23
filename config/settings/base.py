@@ -175,6 +175,10 @@ PAYOUT_RELEASE_MODE = env("PAYOUT_RELEASE_MODE", default="IMMEDIATE")
 PAYOUT_RELEASE_DELAY_HOURS = env.int("PAYOUT_RELEASE_DELAY_HOURS", default=2)
 PAYOUT_MAX_ATTEMPTS = env.int("PAYOUT_MAX_ATTEMPTS", default=10)
 PAYOUT_STALE_MINUTES = env.int("PAYOUT_STALE_MINUTES", default=10)  # stuck PENDING -> resend
+# Customer payments without a webhook: ask the provider after this long...
+PAYMENT_STALE_MINUTES = env.int("PAYMENT_STALE_MINUTES", default=15)
+# ...and stop asking (mark FAILED) after this long.
+PAYMENT_TIMEOUT_HOURS = env.int("PAYMENT_TIMEOUT_HOURS", default=24)
 TRIP_COMPLETE_GRACE_HOURS = env.int("TRIP_COMPLETE_GRACE_HOURS", default=6)
 # SRS §23: vehicles "pourront" be verified before selling. When True, only
 # admin-verified vehicles can be used on published trips.
@@ -196,6 +200,15 @@ ONAFRIQ_API_SECRET = env("ONAFRIQ_API_SECRET", default="")
 
 NOTIFICATIONS_FORCE_CONSOLE = env.bool("NOTIFICATIONS_FORCE_CONSOLE", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="EASYTRIP <no-reply@easytrip.africa>")
+# SMS: "africastalking" (recommended) or "http" (generic JSON gateway below)
+SMS_PROVIDER = env("SMS_PROVIDER", default="http")
+AT_USERNAME = env("AT_USERNAME", default="sandbox")
+AT_API_KEY = env("AT_API_KEY", default="")
+AT_SENDER_ID = env("AT_SENDER_ID", default="")  # approved alphanumeric sender, optional
+# Push: "fcm" (Firebase HTTP v1) or "http"
+PUSH_PROVIDER = env("PUSH_PROVIDER", default="http")
+FCM_SERVICE_ACCOUNT = env("FCM_SERVICE_ACCOUNT", default="")  # path to JSON or the JSON itself
+FCM_PROJECT_ID = env("FCM_PROJECT_ID", default="")  # defaults to the service account's
 SMS_API_URL = env("SMS_API_URL", default="")
 SMS_API_KEY = env("SMS_API_KEY", default="")
 WHATSAPP_API_URL = env("WHATSAPP_API_URL", default="")
@@ -220,6 +233,10 @@ CELERY_BEAT_SCHEDULE = {
     "reconcile-payouts": {
         # Creates missing payouts, sends due/stuck ones, retries failures.
         "task": "apps.payments.tasks.reconcile_payouts_task",
+        "schedule": 600,  # every 10 minutes
+    },
+    "reconcile-pending-payments": {
+        "task": "apps.payments.tasks.reconcile_pending_payments_task",
         "schedule": 600,  # every 10 minutes
     },
     "retry-failed-refunds": {

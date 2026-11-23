@@ -3,6 +3,22 @@ from .base import *  # noqa: F401,F403
 
 DEBUG = False
 
+# Email: any SMTP provider (SES, Postmark, Mailgun, Brevo, ...), e.g.
+#   EMAIL_URL=smtp+tls://user:password@email-smtp.eu-west-1.amazonaws.com:587
+# Without EMAIL_URL emails are printed to the log (nothing is sent).
+_email = env.email_url("EMAIL_URL", default="consolemail://")  # noqa: F405
+EMAIL_BACKEND = _email["EMAIL_BACKEND"]
+for _k in (
+    "EMAIL_HOST",
+    "EMAIL_PORT",
+    "EMAIL_HOST_USER",
+    "EMAIL_HOST_PASSWORD",
+    "EMAIL_USE_TLS",
+    "EMAIL_USE_SSL",
+):
+    if _k in _email:
+        globals()[_k] = _email[_k]
+
 # HTTPS / security headers
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # 1 year

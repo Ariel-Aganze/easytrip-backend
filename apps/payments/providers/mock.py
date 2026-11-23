@@ -28,6 +28,15 @@ class MockProvider(PaymentProvider):
             provider_reference=f"MOCK-P-{reference}", status="SUCCESS", raw={"simulated": True}
         )
 
+    # Dev/test hook: references listed here report this status when queried.
+    simulated_status: dict[str, str] = {}
+
+    def query_status(self, *, reference: str, kind: str = "payment") -> ProviderResult:
+        status = self.simulated_status.get(reference, "PENDING")
+        return ProviderResult(
+            provider_reference=f"MOCK-Q-{reference}", status=status, raw={"simulated": True}
+        )
+
     def verify_webhook(self, *, body: bytes, signature: str) -> bool:
         expected = hmac.new(
             settings.PAYMENTS_WEBHOOK_SECRET.encode(), body, hashlib.sha256

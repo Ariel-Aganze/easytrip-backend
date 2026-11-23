@@ -49,3 +49,7 @@ python manage.py simulate_payment BK-001234 --status FAILED
 - `requirements/base.txt` / `local.txt` / `production.txt` hold version ranges.
 - `requirements/lock.txt` holds exact, known-good versions. Regenerate (UTF-8) with
   `pip freeze > requirements/lock.txt` after changing dependencies.
+
+## External services
+SMS (Africa's Talking), push (Firebase), email (SMTP) and payments (Onafriq): status,
+settings and go-live questions in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).

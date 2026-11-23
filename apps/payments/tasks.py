@@ -24,3 +24,10 @@ def reconcile_payouts_task():
     from .services import reconcile_payouts
 
     return reconcile_payouts()
+
+
+@shared_task
+def reconcile_pending_payments_task():
+    from .services import reconcile_pending_payments
+
+    return reconcile_pending_payments()

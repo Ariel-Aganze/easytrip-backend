@@ -456,3 +456,41 @@ def process_webhook(*, provider_name: str, data: WebhookEventData) -> dict:
     event.processed = True
     event.save(update_fields=["processed", "updated_at"])
     return {"status": "processed"}
+
+
+def reconcile_pending_payments() -> dict:
+    """Periodic: payments with no webhook after PAYMENT_STALE_MINUTES are
+    looked up at the provider. SUCCESS / FAILED are applied exactly as a
+    webhook would be (seat confirmed or customer refunded). Payments still
+    unknown after PAYMENT_TIMEOUT_HOURS are marked FAILED so they stop being
+    polled; if the money arrives later, the webhook still settles or refunds it."""
+    now = timezone.now()
+    stale = Payment.objects.filter(
+        status__in=[Payment.Status.INITIATED, Payment.Status.PENDING],
+        created_at__lte=now - timedelta(minutes=settings.PAYMENT_STALE_MINUTES),
+    )
+    provider = get_provider()
+    counts = {"checked": 0, "succeeded": 0, "failed": 0, "timed_out": 0}
+    for payment in stale:
+        counts["checked"] += 1
+        try:
+            result = provider.query_status(reference=payment.reference, kind="payment")
+        except Exception:
+            logger.exception("Status query failed for %s", payment.reference)
+            continue
+        if result.status == "SUCCESS":
+            _settle_successful_payment(payment)
+            counts["succeeded"] += 1
+        elif result.status == "FAILED":
+            Payment.objects.filter(pk=payment.pk).update(
+                status=Payment.Status.FAILED,
+                failure_reason="Provider reported failure (status query).",
+            )
+            counts["failed"] += 1
+        elif payment.created_at <= now - timedelta(hours=settings.PAYMENT_TIMEOUT_HOURS):
+            Payment.objects.filter(pk=payment.pk).update(
+                status=Payment.Status.FAILED,
+                failure_reason="No confirmation from the provider (timed out).",
+            )
+            counts["timed_out"] += 1
+    return counts
