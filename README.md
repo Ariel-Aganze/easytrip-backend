@@ -38,6 +38,10 @@ python manage.py simulate_payment BK-001234 --status FAILED
 ## Quality
 - `ruff check .` · `ruff format .` · `pytest`
 - CI (`.github/workflows/ci.yml`) runs lint, Django checks, a migrations check and tests.
+- API contract: `python scripts/check_api_contract.py` checks that every endpoint the
+  web (`../easytrip-web`) and mobile (`../easytrip-mobile`) apps call exists in this
+  API with the right HTTP method. It also runs inside `pytest` when those repos are
+  checked out next to this one.
 - Settings split: `config/settings/{base,local,production,test}.py`
 - Apps live under `apps/`.
 
