@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 # Django
 *.log
 staticfiles/
@@ -10,8 +11,10 @@ media/
 .env
 .env.local
 .env.*.local
-.env.example
 # Tooling caches
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+!.env.example
+# Celery beat
+celerybeat-schedule*
