@@ -65,8 +65,24 @@ class Refund(BaseModel):
         SUCCESS = "SUCCESS", _("Success")
         FAILED = "FAILED", _("Failed")
 
-    booking = models.OneToOneField(
-        "bookings.Booking", on_delete=models.PROTECT, related_name="refund"
+    class Kind(models.TextChoices):
+        # Booking cancelled (by customer, operator or trip cancellation) per policy.
+        CANCELLATION = "CANCELLATION", _("Cancellation")
+        # Customer was charged but no seat could be given (seat lost, booking
+        # expired/cancelled before the payment landed, duplicate payment).
+        UNFULFILLED_PAYMENT = "UNFULFILLED_PAYMENT", _("Unfulfilled payment")
+
+    booking = models.ForeignKey(
+        "bookings.Booking", on_delete=models.PROTECT, related_name="refunds"
+    )
+    kind = models.CharField(max_length=24, choices=Kind.choices, default=Kind.CANCELLATION)
+    payment = models.ForeignKey(
+        "payments.Payment",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="refunds",
+        help_text=_("The payment being returned (always set for unfulfilled payments)."),
     )
     reference = models.CharField(max_length=20, unique=True)
     reason = models.CharField(max_length=255, blank=True)
@@ -91,6 +107,18 @@ class Refund(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["booking"],
+                condition=models.Q(kind="CANCELLATION"),
+                name="uq_refund_one_cancellation_per_booking",
+            ),
+            models.UniqueConstraint(
+                fields=["payment"],
+                condition=models.Q(payment__isnull=False),
+                name="uq_refund_one_per_payment",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.reference} [{self.status}]"

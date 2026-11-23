@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Payment, Payout, WebhookEvent
+from .models import OperatorLedgerEntry, Payment, Payout, WebhookEvent
 
 
 @admin.register(Payment)
@@ -26,8 +26,11 @@ class PayoutAdmin(admin.ModelAdmin):
         "booking",
         "operator",
         "status",
+        "gross_amount",
+        "deducted_amount",
         "amount",
         "currency",
+        "release_after",
         "attempts",
         "processed_at",
     ]
@@ -42,3 +45,11 @@ class WebhookEventAdmin(admin.ModelAdmin):
     list_filter = ["provider", "kind", "processed"]
     search_fields = ["event_id"]
     readonly_fields = ["payload"]
+
+
+@admin.register(OperatorLedgerEntry)
+class OperatorLedgerEntryAdmin(admin.ModelAdmin):
+    list_display = ["created_at", "operator", "kind", "amount", "currency", "booking", "payout"]
+    list_filter = ["kind", "currency"]
+    search_fields = ["operator__display_name", "booking__reference", "payout__reference"]
+    readonly_fields = [f.name for f in OperatorLedgerEntry._meta.fields]

@@ -14,6 +14,11 @@ def is_held(trip_id, seat_number: str) -> bool:
     return bool(get_redis().exists(_key(trip_id, seat_number)))
 
 
+def held_by(trip_id, seat_number: str) -> str | None:
+    """The booking reference currently holding a seat, if any."""
+    return get_redis().get(_key(trip_id, seat_number))
+
+
 def acquire_holds(trip_id, seat_numbers: list[str], reference: str, ttl: int):
     """Grab all seats atomically-ish: on the first failure, roll back.
     Returns (acquired_list, failed_seat_or_None)."""

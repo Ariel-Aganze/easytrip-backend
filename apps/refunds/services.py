@@ -76,13 +76,18 @@ def compute_refund(*, booking: Booking) -> dict:
 
 @transaction.atomic
 def _create_refund(booking: Booking, reason: str, percentage: Decimal) -> Refund:
+    from apps.payments.services import record_refund_against_payout
+
+    booking = Booking.objects.select_for_update().get(pk=booking.pk)
     if booking.status != Booking.Status.CONFIRMED:
         raise ApplicationError("Only a confirmed booking can be refunded.")
-    if Refund.objects.filter(booking=booking).exists():
+    if Refund.objects.filter(booking=booking, kind=Refund.Kind.CANCELLATION).exists():
         raise ApplicationError("A refund already exists for this booking.")
     amounts = _amounts(booking, percentage)
     refund = Refund.objects.create(
         booking=booking,
+        kind=Refund.Kind.CANCELLATION,
+        payment=_successful_payment(booking),
         reference=_ref(),
         reason=reason,
         refund_percentage=amounts["refund_percentage"],
@@ -93,7 +98,40 @@ def _create_refund(booking: Booking, reason: str, percentage: Decimal) -> Refund
         status=Refund.Status.PENDING,
     )
     cancel_booking(booking=booking)  # frees seats, voids tickets (via signals)
+    record_refund_against_payout(refund=refund)  # clawback if the operator was paid
     return refund
+
+
+def _successful_payment(booking: Booking) -> Payment | None:
+    return (
+        booking.payments.filter(status=Payment.Status.SUCCESS)
+        .exclude(refunds__kind=Refund.Kind.UNFULFILLED_PAYMENT)
+        .order_by("-created_at")
+        .first()
+    )
+
+
+@transaction.atomic
+def refund_unfulfilled_payment(*, payment: Payment, reason: str) -> Refund:
+    """The customer was charged but got no seat. Return the full amount; the
+    operator was never owed anything for it, so there is no clawback."""
+    existing = Refund.objects.filter(payment=payment).first()
+    if existing is not None:
+        return existing  # idempotent (webhook retries)
+    refund = Refund.objects.create(
+        booking=payment.booking,
+        kind=Refund.Kind.UNFULFILLED_PAYMENT,
+        payment=payment,
+        reference=_ref(),
+        reason=reason[:255],
+        refund_percentage=Decimal("100.00"),
+        refund_amount=payment.amount,
+        operator_clawback=Decimal("0.00"),
+        platform_adjustment=payment.amount,
+        currency=payment.currency,
+        status=Refund.Status.PENDING,
+    )
+    return _disburse(refund)
 
 
 def _disburse(refund: Refund) -> Refund:
@@ -103,11 +141,7 @@ def _disburse(refund: Refund) -> Refund:
         refund.save(update_fields=["status", "processed_at", "updated_at"])
         return refund
 
-    payment = (
-        refund.booking.payments.filter(status=Payment.Status.SUCCESS)
-        .order_by("-created_at")
-        .first()
-    )
+    payment = refund.payment or _successful_payment(refund.booking)
     if payment is None:
         refund.status = Refund.Status.FAILED
         refund.failure_reason = "No successful payment to refund against."

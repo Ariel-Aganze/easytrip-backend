@@ -21,6 +21,7 @@ class RefundAdmin(admin.ModelAdmin):
     list_display = [
         "reference",
         "booking",
+        "kind",
         "status",
         "refund_percentage",
         "refund_amount",

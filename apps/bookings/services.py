@@ -11,7 +11,7 @@ from apps.fleet.models import Vehicle
 from apps.pricing.services import quote_trip
 from apps.trips.models import Trip
 
-from .locks import acquire_holds, is_held, release_holds
+from .locks import acquire_holds, held_by, is_held, release_holds
 from .models import Booking, Passenger, SeatOccupancy
 from .signals import booking_cancelled, booking_confirmed
 
@@ -165,6 +165,28 @@ def cancel_booking(*, booking: Booking) -> Booking:
     booking.save(update_fields=["status", "cancelled_at", "updated_at"])
     # Money refunds are handled by the refunds step.
     booking_cancelled.send(sender=Booking, booking=booking)
+    return booking
+
+
+@transaction.atomic
+def revive_expired_booking(*, booking: Booking) -> Booking:
+    """A payment landed after the hold expired. If nobody else holds or has
+    taken the seats, put the booking back to PENDING so it can be confirmed;
+    otherwise raise, and the caller refunds the customer."""
+    if booking.status != Booking.Status.EXPIRED:
+        raise ApplicationError("Only an expired booking can be revived.")
+    if booking.trip.status != Trip.Status.PUBLISHED:
+        raise ApplicationError("This trip is no longer open for booking.")
+    seats = list(booking.passengers.values_list("seat_number", flat=True))
+    occupied = _occupied_labels(booking.trip)
+    for seat in seats:
+        if seat in occupied:
+            raise ApplicationError(f"Seat {seat} was taken after the hold expired.")
+        owner = held_by(booking.trip_id, seat)
+        if owner and owner != booking.reference:
+            raise ApplicationError(f"Seat {seat} is being booked by someone else.")
+    booking.status = Booking.Status.PENDING
+    booking.save(update_fields=["status", "updated_at"])
     return booking
 
 

@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.operators.models import Operator
-from apps.payments.models import Payment, Payout
+from apps.payments.models import OperatorLedgerEntry, Payment, Payout
 from apps.refunds.models import Refund
 from apps.trips.models import Trip
 
@@ -67,7 +67,19 @@ def operator_dashboard(operator: Operator) -> dict:
             "capacity": upcoming.aggregate(n=Sum("total_seats"))["n"] or 0,
         },
         "payouts": _payout_summary(Payout.objects.filter(operator=operator)),
+        # Clawbacks from refunds issued after payout, still to be withheld.
+        "balance_owed_by_currency": _debt_by_currency(operator),
     }
+
+
+def _debt_by_currency(operator: Operator) -> dict[str, str]:
+    rows = (
+        OperatorLedgerEntry.objects.filter(operator=operator)
+        .values("currency__code")
+        .annotate(total=Sum("amount"))
+        .order_by()
+    )
+    return {r["currency__code"]: str(-r["total"]) for r in rows if r["total"] < 0}
 
 
 def admin_dashboard() -> dict:

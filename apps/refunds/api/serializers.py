@@ -21,6 +21,7 @@ class RefundSerializer(serializers.ModelSerializer):
             "id",
             "reference",
             "booking",
+            "kind",
             "status",
             "refund_percentage",
             "refund_amount",
@@ -35,7 +36,9 @@ class RefundSerializer(serializers.ModelSerializer):
 class RefundAdminSerializer(RefundSerializer):
     class Meta(RefundSerializer.Meta):
         fields = RefundSerializer.Meta.fields + [
+            "payment",
             "operator_clawback",
             "platform_adjustment",
             "provider_reference",
+            "failure_reason",
         ]

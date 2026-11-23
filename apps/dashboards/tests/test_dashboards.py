@@ -13,6 +13,7 @@ from apps.fleet.models import Seat, Vehicle, VehicleType
 from apps.geo.models import City, Country
 from apps.operators.models import Operator, PayoutAccount
 from apps.payments import services as payment_services
+from apps.payments.models import Payment
 from apps.routing.models import Route
 from apps.trips.models import Trip
 
@@ -89,6 +90,16 @@ def operator_with_sale():
     booking = booking_services.create_booking(
         customer=customer, trip=trip, passengers=[{"full_name": "A", "seat_number": "1"}]
     )
+    Payment.objects.create(
+        booking=booking,
+        reference="PAY-DASH",
+        provider="mock",
+        network="MPESA",
+        msisdn="+243990000001",
+        amount=booking.ticket_total,
+        currency_id="USD",
+        status=Payment.Status.SUCCESS,
+    )
     booking_services.confirm_booking(booking=booking)
     payment_services.initiate_payout(booking=booking)  # mock -> SUCCESS
     return operator
@@ -126,3 +137,15 @@ def test_admin_dashboard(client, operator_with_sale):
 def test_admin_dashboard_forbidden_for_non_admin(client, operator_with_sale):
     client.force_authenticate(user=operator_with_sale.user)
     assert client.get(reverse("dashboards_admin:dashboard")).status_code == 403
+
+
+def test_operator_dashboard_shows_balance_owed(client, operator_with_sale):
+    from apps.payments.models import OperatorLedgerEntry
+
+    operator = operator_with_sale
+    OperatorLedgerEntry.objects.create(
+        operator=operator, currency_id="USD", kind="CLAWBACK", amount=Decimal("-7.50")
+    )
+    client.force_authenticate(user=operator.user)
+    resp = client.get(reverse("dashboards_operator:dashboard"))
+    assert resp.data["balance_owed_by_currency"] == {"USD": "7.50"}

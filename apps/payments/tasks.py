@@ -17,3 +17,10 @@ def retry_failed_payouts_task():
     from .services import retry_failed_payouts
 
     return retry_failed_payouts()
+
+
+@shared_task
+def reconcile_payouts_task():
+    from .services import reconcile_payouts
+
+    return reconcile_payouts()

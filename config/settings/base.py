@@ -147,6 +147,19 @@ BOOKING_HOLD_SECONDS = env.int("BOOKING_HOLD_SECONDS", default=600)  # 10-minute
 TESTING = False
 
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="mock")  # "mock" | "onafriq"
+
+# Operator payouts. IMMEDIATE = pay as soon as the customer pays (SRS §14).
+# AFTER_DEPARTURE = hold until departure + PAYOUT_RELEASE_DELAY_HOURS, which
+# makes clawbacks on late cancellations rarely necessary.
+PAYOUT_RELEASE_MODE = env("PAYOUT_RELEASE_MODE", default="IMMEDIATE")
+PAYOUT_RELEASE_DELAY_HOURS = env.int("PAYOUT_RELEASE_DELAY_HOURS", default=2)
+PAYOUT_MAX_ATTEMPTS = env.int("PAYOUT_MAX_ATTEMPTS", default=10)
+PAYOUT_STALE_MINUTES = env.int("PAYOUT_STALE_MINUTES", default=10)  # stuck PENDING -> resend
+TRIP_COMPLETE_GRACE_HOURS = env.int("TRIP_COMPLETE_GRACE_HOURS", default=6)
+
+# Ops alerts (auto-refunds, money anomalies) are emailed here and logged.
+# Format: "Name <email>,Other <email2>"
+ADMINS = [tuple(a.strip().rstrip(">").split(" <")) for a in env.list("DJANGO_ADMINS", default=[])]
 PAYMENTS_WEBHOOK_SECRET = env("PAYMENTS_WEBHOOK_SECRET", default="dev-webhook-secret")
 ONAFRIQ_BASE_URL = env("ONAFRIQ_BASE_URL", default="")
 ONAFRIQ_API_KEY = env("ONAFRIQ_API_KEY", default="")
@@ -175,9 +188,18 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.bookings.tasks.expire_stale_bookings_task",
         "schedule": 300,  # every 5 minutes
     },
-    "retry-failed-payouts": {
-        "task": "apps.payments.tasks.retry_failed_payouts_task",
-        "schedule": 900,  # every 15 minutes
+    "reconcile-payouts": {
+        # Creates missing payouts, sends due/stuck ones, retries failures.
+        "task": "apps.payments.tasks.reconcile_payouts_task",
+        "schedule": 600,  # every 10 minutes
+    },
+    "retry-failed-refunds": {
+        "task": "apps.refunds.tasks.retry_failed_refunds_task",
+        "schedule": 900,
+    },
+    "complete-finished-trips": {
+        "task": "apps.trips.tasks.complete_finished_trips_task",
+        "schedule": 1800,  # every 30 minutes
     },
     "retry-failed-notifications": {
         "task": "apps.notifications.tasks.retry_failed_notifications_task",

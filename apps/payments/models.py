@@ -55,6 +55,7 @@ class Payout(BaseModel):
         PROCESSING = "PROCESSING", _("Processing")
         SUCCESS = "SUCCESS", _("Success")
         FAILED = "FAILED", _("Failed")
+        CANCELLED = "CANCELLED", _("Cancelled")  # nothing owed (booking fully refunded)
 
     booking = models.OneToOneField(
         "bookings.Booking", on_delete=models.PROTECT, related_name="payout"
@@ -70,8 +71,16 @@ class Payout(BaseModel):
         blank=True,
         related_name="payouts",
     )
+    # gross_amount = operator's entitlement for this booking (after any refund);
+    # deducted_amount = outstanding clawback debt recovered from it;
+    # amount = what is actually sent (gross - deducted).
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    deducted_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.ForeignKey("geo.Currency", on_delete=models.PROTECT, related_name="payouts")
+    release_after = models.DateTimeField(
+        null=True, blank=True, help_text=_("Not sent before this time (null = immediately).")
+    )
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
@@ -84,9 +93,71 @@ class Payout(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "release_after"])]
 
     def __str__(self) -> str:
         return f"{self.reference} [{self.status}]"
+
+
+class OperatorLedgerEntry(BaseModel):
+    """Money the operator owes the platform, and its recovery.
+
+    CLAWBACK (negative): a refund was issued after the operator was already
+    paid for that booking. RECOVERY (positive): part of a later payout was
+    withheld to settle that debt. Outstanding debt per currency is
+    -sum(amount) over the operator's entries.
+    """
+
+    class Kind(models.TextChoices):
+        CLAWBACK = "CLAWBACK", _("Clawback")
+        RECOVERY = "RECOVERY", _("Recovery")
+
+    operator = models.ForeignKey(
+        "operators.Operator", on_delete=models.PROTECT, related_name="ledger_entries"
+    )
+    currency = models.ForeignKey(
+        "geo.Currency", on_delete=models.PROTECT, related_name="ledger_entries"
+    )
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)  # signed
+    booking = models.ForeignKey(
+        "bookings.Booking",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ledger_entries",
+    )
+    payout = models.ForeignKey(
+        Payout, on_delete=models.PROTECT, null=True, blank=True, related_name="ledger_entries"
+    )
+    refund = models.ForeignKey(
+        "refunds.Refund",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ledger_entries",
+    )
+    note = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["operator", "currency"])]
+        constraints = [
+            # One recovery per payout, one clawback per refund.
+            models.UniqueConstraint(
+                fields=["payout"],
+                condition=models.Q(kind="RECOVERY"),
+                name="uq_ledger_recovery_per_payout",
+            ),
+            models.UniqueConstraint(
+                fields=["refund"],
+                condition=models.Q(kind="CLAWBACK"),
+                name="uq_ledger_clawback_per_refund",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.operator_id} {self.kind} {self.amount} {self.currency_id}"
 
 
 class WebhookEvent(BaseModel):
