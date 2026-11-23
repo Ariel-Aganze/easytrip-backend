@@ -9,13 +9,32 @@ from rest_framework.views import APIView
 from ..models import DeviceToken, Notification, NotificationPreference
 from .serializers import NotificationPreferenceSerializer, NotificationSerializer
 
+_INBOX_PREFERENCE = {"PUSH": 0, "SMS": 1, "WHATSAPP": 2, "EMAIL": 3}
+
 
 class NotificationListView(ListAPIView):
+    """GET /notifications/ — every delivery attempt (one row per channel).
+    GET /notifications/?inbox=1 — one row per event, for an in-app inbox:
+    the same message sent by push + SMS + email appears once (shortest text)."""
+
     permission_classes = [IsAuthenticated]
     serializer_class = NotificationSerializer
 
     def get_queryset(self):
-        return Notification.objects.filter(user=self.request.user)
+        qs = Notification.objects.filter(user=self.request.user)
+        if self.request.query_params.get("inbox") not in ("1", "true"):
+            return qs
+        best: dict[str, Notification] = {}
+        for n in qs.order_by("-created_at")[:500]:
+            # dedupe_key = "<EVENT>:<related id>:<CHANNEL>[...]"; fall back to the row id
+            group = ":".join((n.dedupe_key or str(n.id)).split(":")[:2])
+            current = best.get(group)
+            if current is None or _INBOX_PREFERENCE.get(n.channel, 9) < _INBOX_PREFERENCE.get(
+                current.channel, 9
+            ):
+                best[group] = n
+        ids = [n.id for n in best.values()]
+        return Notification.objects.filter(id__in=ids).order_by("-created_at")
 
 
 class NotificationPreferenceView(APIView):

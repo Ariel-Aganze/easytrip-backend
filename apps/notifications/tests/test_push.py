@@ -56,3 +56,21 @@ def test_booking_confirmation_pushes_to_every_device(trip):  # noqa: F811
     ]
     assert all(p.subject == "Booking confirmed" and "Goma" in p.body for p in pushes)
     assert all(p.status == "SENT" for p in pushes)  # console channel in tests
+
+
+def test_inbox_returns_one_row_per_event(trip):  # noqa: F811
+    from apps.payments.tests.test_money_flows import _book, _start_payment, _webhook
+
+    booking = _book(trip)
+    booking.customer.email = "t@example.com"
+    booking.customer.save()
+    DeviceToken.objects.create(
+        user=booking.customer, token="phone-aaaaaaaaaaaaaaaa", platform="ANDROID"
+    )
+    _webhook(_start_payment(booking).reference)
+
+    client = _client(booking.customer)
+    every = client.get("/api/v1/notifications/").data["results"]
+    assert {n["channel"] for n in every} >= {"EMAIL", "SMS", "PUSH"}
+    inbox = client.get("/api/v1/notifications/?inbox=1").data["results"]
+    assert len(inbox) == 1 and inbox[0]["channel"] == "PUSH"

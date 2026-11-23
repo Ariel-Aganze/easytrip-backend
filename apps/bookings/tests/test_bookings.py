@@ -154,3 +154,47 @@ def test_cancel_pending_frees_seat(customer):
         customer=customer, trip=trip, passengers=[{"full_name": "A", "seat_number": "1"}]
     )
     assert again.status == Booking.Status.PENDING
+
+
+def test_booking_api_includes_trip_summary_refund_and_review_flags():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.geo.models import Country
+    from apps.operators.models import Operator, PayoutAccount
+    from apps.payments.tests.test_money_flows import _paid_booking, _trip
+    from apps.refunds import services as refunds
+    from apps.trips.models import Trip
+
+    op_user = User.objects.create_user(
+        phone_number="+243990000099", full_name="Op", password="str0ngPass!", role="OPERATOR"
+    )
+    operator = Operator.objects.create(
+        user=op_user, operator_type="COMPANY", legal_name="ABC", display_name="ABC",
+        country=Country.objects.get(code="CD"), status="APPROVED",
+    )  # fmt: skip
+    PayoutAccount.objects.create(
+        operator=operator, provider="MPESA", msisdn="+243990000099", account_name="ABC",
+        currency_id="USD", is_default=True,
+    )  # fmt: skip
+    trip = _trip(operator, "SUM-1")
+    paid = _paid_booking(trip, seat="1")
+    refunded = _paid_booking(trip, seat="2")
+    refunds.request_refund(booking=refunded)
+
+    client = APIClient()
+    client.force_authenticate(user=paid.customer)
+    row = client.get(f"/api/v1/bookings/{paid.id}/").data
+    assert row["trip_label"] == "Goma → Kigali"
+    assert row["operator_name"] == "ABC"
+    assert row["can_review"] is False  # not departed yet
+    assert row["refund_status"] is None
+
+    Trip.objects.filter(pk=trip.pk).update(departure_datetime=timezone.now() - timedelta(hours=1))
+    assert client.get(f"/api/v1/bookings/{paid.id}/").data["can_review"] is True
+
+    client.force_authenticate(user=refunded.customer)
+    row = client.get(f"/api/v1/bookings/{refunded.id}/").data
+    assert row["refund_status"] == "SUCCESS"
+    assert row["refund_amount"] == "20.00"

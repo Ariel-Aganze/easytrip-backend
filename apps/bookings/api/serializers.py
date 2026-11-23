@@ -43,6 +43,12 @@ class BookingSerializer(serializers.ModelSerializer):
     currency = serializers.CharField(source="currency.code", read_only=True)
     display_currency = serializers.CharField(source="display_currency_id", read_only=True)
     passengers = PassengerSerializer(many=True, read_only=True)
+    trip_label = serializers.SerializerMethodField()
+    departure_datetime = serializers.DateTimeField(source="trip.departure_datetime", read_only=True)
+    operator_name = serializers.CharField(source="trip.operator.display_name", read_only=True)
+    can_review = serializers.SerializerMethodField()
+    refund_status = serializers.SerializerMethodField()
+    refund_amount = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -60,6 +66,39 @@ class BookingSerializer(serializers.ModelSerializer):
             "display_rate",
             "hold_expires_at",
             "passengers",
+            "trip_label",
+            "departure_datetime",
+            "operator_name",
+            "can_review",
+            "refund_status",
+            "refund_amount",
             "created_at",
         ]
         read_only_fields = fields
+
+    def get_trip_label(self, obj) -> str:
+        return f"{obj.trip.route.origin.name} → {obj.trip.route.destination.name}"
+
+    def get_can_review(self, obj) -> bool:
+        """Confirmed, departed, and not reviewed yet (mirrors ratings.create_review)."""
+        from django.utils import timezone
+
+        from apps.ratings.models import Review
+
+        return (
+            obj.status == Booking.Status.CONFIRMED
+            and obj.trip.departure_datetime <= timezone.now()
+            and not Review.objects.filter(booking=obj).exists()
+        )
+
+    def _refund(self, obj):
+        refunds = sorted(obj.refunds.all(), key=lambda r: r.created_at)
+        return refunds[-1] if refunds else None
+
+    def get_refund_status(self, obj) -> str | None:
+        refund = self._refund(obj)
+        return refund.status if refund else None
+
+    def get_refund_amount(self, obj) -> str | None:
+        refund = self._refund(obj)
+        return str(refund.refund_amount) if refund else None

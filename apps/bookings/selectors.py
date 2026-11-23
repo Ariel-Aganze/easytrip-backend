@@ -12,8 +12,10 @@ from .services import trip_seat_labels
 def bookings_for_user(user) -> QuerySet[Booking]:
     return (
         Booking.objects.filter(customer=user)
-        .select_related("trip", "currency")
-        .prefetch_related("passengers")
+        .select_related(
+            "trip__route__origin", "trip__route__destination", "trip__operator", "currency"
+        )
+        .prefetch_related("passengers", "refunds")
     )
 
 
