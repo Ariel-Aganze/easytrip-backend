@@ -32,3 +32,14 @@ def operators_for_agent(user) -> QuerySet[Operator]:
     return Operator.objects.filter(
         agent_memberships__user=user, agent_memberships__status=AgentMembership.Status.ACTIVE
     ).distinct()
+
+
+def require_operator(user) -> Operator:
+    """The operator profile of the requesting user, or 404 (the web treats a
+    404 as "finish setting up your operator profile")."""
+    from rest_framework.exceptions import NotFound
+
+    operator = get_operator_for_user(user)
+    if operator is None:
+        raise NotFound("You do not have an operator profile.")
+    return operator

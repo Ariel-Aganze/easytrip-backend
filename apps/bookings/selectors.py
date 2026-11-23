@@ -29,3 +29,14 @@ def trip_seat_map(trip: Trip) -> list[dict]:
             state = "AVAILABLE"
         rows.append({"seat_number": label, "state": state})
     return rows
+
+
+def operator_bookings(operator) -> QuerySet[Booking]:
+    """Every booking on the operator's trips, with what the operator
+    serializer needs prefetched (no N+1)."""
+    return (
+        Booking.objects.filter(trip__operator=operator)
+        .select_related("trip__route__origin", "trip__route__destination", "currency")
+        .prefetch_related("passengers", "tickets", "payments", "refunds")
+        .order_by("-created_at")
+    )
