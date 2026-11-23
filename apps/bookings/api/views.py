@@ -6,9 +6,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.exceptions import ApplicationError
 from apps.trips.models import Trip
 
 from .. import services
+from ..models import Booking
 from ..selectors import bookings_for_user, trip_seat_map
 from .serializers import BookingCreateSerializer, BookingSerializer
 
@@ -42,10 +44,18 @@ class BookingDetailView(RetrieveAPIView):
 
 
 class BookingCancelView(APIView):
+    """Abandon an unpaid booking. A paid (confirmed) booking must be cancelled
+    through POST /refunds/ so the cancellation policy and refund apply."""
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
         booking = get_object_or_404(bookings_for_user(request.user), pk=pk)
+        if booking.status == Booking.Status.CONFIRMED:
+            raise ApplicationError(
+                "This booking is paid. Request a cancellation via /refunds/ "
+                "so the refund policy applies."
+            )
         booking = services.cancel_booking(booking=booking)
         return Response(BookingSerializer(booking).data)
 
