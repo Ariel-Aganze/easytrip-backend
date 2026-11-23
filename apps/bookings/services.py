@@ -60,9 +60,26 @@ def _select_seat_labels(*, trip: Trip, passengers: list[dict], quantity: int) ->
     return free[:quantity]
 
 
+def _display_snapshot(total, currency: str, display_currency: str | None) -> dict:
+    from apps.geo.currency import convert
+
+    if not display_currency or display_currency == currency:
+        return {}
+    converted = convert(total, currency, display_currency)
+    if converted is None:
+        return {}
+    value, rate = converted
+    return {"display_currency_id": display_currency, "display_total": value, "display_rate": rate}
+
+
 @transaction.atomic
 def create_booking(
-    *, customer, trip: Trip, passengers: list[dict], contact_phone: str = ""
+    *,
+    customer,
+    trip: Trip,
+    passengers: list[dict],
+    contact_phone: str = "",
+    display_currency: str | None = None,
 ) -> Booking:
     if trip.status != Trip.Status.PUBLISHED:
         raise ApplicationError("This trip is not open for booking.")
@@ -96,6 +113,7 @@ def create_booking(
             operator_amount=quote["operator_amount"],
             contact_phone=contact_phone,
             hold_expires_at=timezone.now() + timedelta(seconds=settings.BOOKING_HOLD_SECONDS),
+            **_display_snapshot(quote["ticket_total"], trip.currency_id, display_currency),
         )
         Passenger.objects.bulk_create(
             [

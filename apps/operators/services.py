@@ -122,6 +122,17 @@ def add_document(*, operator: Operator, document_type: str, file) -> OperatorDoc
 def add_payout_account(
     *, operator: Operator, provider, msisdn, account_name, currency, is_default=False
 ) -> PayoutAccount:
+    networks = operator.country.payment_networks
+    if networks and provider not in networks:
+        raise ApplicationError(
+            f"{provider} is not available in {operator.country.name}. "
+            f"Choose one of: {', '.join(networks)}."
+        )
+    if not msisdn.startswith(operator.country.calling_code):
+        raise ApplicationError(
+            f"The Mobile Money number must be a {operator.country.name} number "
+            f"({operator.country.calling_code}…)."
+        )
     make_default = is_default or not operator.payout_accounts.exists()
     if make_default:
         operator.payout_accounts.filter(is_default=True).update(is_default=False)
@@ -170,3 +181,19 @@ def revoke_agent(*, operator: Operator, membership: AgentMembership) -> AgentMem
         user.role = user.Role.CUSTOMER
         user.save(update_fields=["role"])
     return membership
+
+
+@transaction.atomic
+def review_document(
+    *, document: OperatorDocument, approve: bool, note: str = ""
+) -> OperatorDocument:
+    """Approve or reject one KYC document (SRS §23). A rejection needs a note
+    so the operator knows what to fix and re-upload."""
+    if not approve and not note.strip():
+        raise ApplicationError("A note is required when rejecting a document.")
+    document.status = (
+        OperatorDocument.Status.APPROVED if approve else OperatorDocument.Status.REJECTED
+    )
+    document.note = note.strip()[:255]
+    document.save(update_fields=["status", "note", "updated_at"])
+    return document

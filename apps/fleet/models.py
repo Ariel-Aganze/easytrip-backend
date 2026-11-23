@@ -31,6 +31,7 @@ class Vehicle(BaseModel):
         ACTIVE = "ACTIVE", _("Active")
         INACTIVE = "INACTIVE", _("Inactive")
         MAINTENANCE = "MAINTENANCE", _("Maintenance")
+        SUSPENDED = "SUSPENDED", _("Suspended by admin")  # only an admin can lift it
 
     operator = models.ForeignKey(
         "operators.Operator", on_delete=models.CASCADE, related_name="vehicles"
@@ -83,3 +84,38 @@ class Seat(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.vehicle_id}:{self.number}"
+
+
+class Driver(BaseModel):
+    """A driver employed by an operator (SRS §21 'chauffeurs'), assignable to trips."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Active")
+        INACTIVE = "INACTIVE", _("Inactive")
+
+    operator = models.ForeignKey(
+        "operators.Operator", on_delete=models.CASCADE, related_name="drivers"
+    )
+    full_name = models.CharField(max_length=255)
+    phone_number = models.CharField(max_length=16, blank=True)
+    license_number = models.CharField(max_length=64)
+    license_expiry = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    notes = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["full_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["operator", "license_number"], name="uq_driver_operator_license"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.full_name} ({self.license_number})"
+
+    @property
+    def license_valid(self) -> bool:
+        from django.utils import timezone
+
+        return self.license_expiry is None or self.license_expiry >= timezone.localdate()

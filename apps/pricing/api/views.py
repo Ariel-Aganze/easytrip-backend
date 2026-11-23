@@ -7,6 +7,7 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
+from apps.audit.services import audit
 from apps.common.permissions import IsAdministrator
 from apps.trips.models import Trip
 
@@ -24,11 +25,34 @@ class CommissionRuleViewSet(ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.instance = services.create_commission_rule(**serializer.validated_data)
+        audit(
+            action="commission_rule.create",
+            target=serializer.instance,
+            request=self.request,
+            changes=self.request.data,
+        )
 
     def perform_update(self, serializer):
+        before = CommissionRuleSerializer(serializer.instance).data
         serializer.instance = services.update_commission_rule(
             rule=serializer.instance, **serializer.validated_data
         )
+        audit(
+            action="commission_rule.update",
+            target=serializer.instance,
+            request=self.request,
+            before=before,
+            changes=self.request.data,
+        )
+
+    def perform_destroy(self, instance):
+        audit(
+            action="commission_rule.delete",
+            target=instance,
+            request=self.request,
+            before=CommissionRuleSerializer(instance).data,
+        )
+        instance.delete()
 
     @extend_schema(
         parameters=[OpenApiParameter("trip", str, required=True, description="Trip UUID")]

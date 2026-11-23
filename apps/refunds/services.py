@@ -6,6 +6,7 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
+from apps.audit.services import audit
 from apps.bookings.models import Booking
 from apps.bookings.services import cancel_booking
 from apps.common.exceptions import ApplicationError
@@ -99,6 +100,17 @@ def _create_refund(booking: Booking, reason: str, percentage: Decimal) -> Refund
     )
     cancel_booking(booking=booking)  # frees seats, voids tickets (via signals)
     record_refund_against_payout(refund=refund)  # clawback if the operator was paid
+    audit(
+        action="refund.create",
+        target=refund,
+        booking=booking.reference,
+        kind=refund.kind,
+        percentage=refund.refund_percentage,
+        amount=refund.refund_amount,
+        operator_clawback=refund.operator_clawback,
+        currency=refund.currency_id,
+        reason=reason,
+    )
     return refund
 
 
@@ -130,6 +142,16 @@ def refund_unfulfilled_payment(*, payment: Payment, reason: str) -> Refund:
         platform_adjustment=payment.amount,
         currency=payment.currency,
         status=Refund.Status.PENDING,
+    )
+    audit(
+        action="refund.create",
+        target=refund,
+        booking=payment.booking.reference,
+        payment=payment.reference,
+        kind=refund.kind,
+        amount=refund.refund_amount,
+        currency=refund.currency_id,
+        reason=reason,
     )
     return _disburse(refund)
 
@@ -183,6 +205,12 @@ def request_refund(*, booking: Booking, reason: str = "") -> Refund:
 def refund_full(*, booking: Booking, reason: str = "Trip cancelled") -> Refund:
     """Full refund regardless of timing (e.g. the operator cancelled the trip)."""
     refund = _create_refund(booking, reason, Decimal("100.00"))
+    return _disburse(refund)
+
+
+def retry_refund(*, refund: Refund) -> Refund:
+    if refund.status != Refund.Status.FAILED:
+        raise ApplicationError("Only a failed refund can be retried.")
     return _disburse(refund)
 
 

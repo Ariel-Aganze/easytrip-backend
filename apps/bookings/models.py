@@ -34,6 +34,18 @@ class Booking(BaseModel):
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2)
     operator_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
+    # What the customer was *shown* in their preferred currency (SRS §32);
+    # they always pay ticket_total in `currency`. Null when not requested.
+    display_currency = models.ForeignKey(
+        "geo.Currency",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    display_total = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    display_rate = models.DecimalField(max_digits=18, decimal_places=8, null=True, blank=True)
+
     contact_phone = models.CharField(max_length=16, blank=True)
     hold_expires_at = models.DateTimeField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)

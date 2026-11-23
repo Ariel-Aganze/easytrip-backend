@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, time
+from decimal import Decimal
 
 from apps.trips.selectors import search_trips as base_search
 
@@ -29,14 +31,53 @@ def _normalize(value: float, low: float, high: float, invert: bool = False) -> f
     return (1 - score) if invert else score
 
 
+@dataclass(frozen=True)
+class Filters:
+    """Optional search filters (SRS §4). Empty values mean "no filter"."""
+
+    vehicle_types: tuple[str, ...] = ()  # VehicleType codes, any of
+    operator_ids: tuple[str, ...] = ()  # any of
+    depart_after: time | None = None  # local departure time window
+    depart_before: time | None = None
+    min_price: Decimal | None = None
+    max_price: Decimal | None = None
+    amenities: tuple[str, ...] = ()  # all required, e.g. ("AC", "WIFI")
+    min_rating: Decimal | None = None  # operator average, 0-5
+
+
+def _apply_filters(qs, f: Filters):
+    if f.vehicle_types:
+        qs = qs.filter(vehicle__vehicle_type__code__in=f.vehicle_types)
+    if f.operator_ids:
+        qs = qs.filter(operator_id__in=f.operator_ids)
+    if f.depart_after is not None:
+        qs = qs.filter(departure_datetime__time__gte=f.depart_after)
+    if f.depart_before is not None:
+        qs = qs.filter(departure_datetime__time__lte=f.depart_before)
+    if f.min_price is not None:
+        qs = qs.filter(price__gte=f.min_price)
+    if f.max_price is not None:
+        qs = qs.filter(price__lte=f.max_price)
+    if f.amenities:
+        qs = qs.filter(vehicle__amenities__contains=list(f.amenities))
+    if f.min_rating is not None:
+        qs = qs.filter(operator__rating__average__gte=f.min_rating)
+    return qs
+
+
 def search(
-    *, origin_id, destination_id, day: date, passengers: int = 1, sort: str = RECOMMENDED
+    *,
+    origin_id,
+    destination_id,
+    day: date,
+    passengers: int = 1,
+    sort: str = RECOMMENDED,
+    filters: Filters | None = None,
 ) -> list[dict]:
-    trips = list(
-        base_search(
-            origin_id=origin_id, destination_id=destination_id, day=day, passengers=passengers
-        ).select_related("operator__rating")
-    )
+    qs = base_search(
+        origin_id=origin_id, destination_id=destination_id, day=day, passengers=passengers
+    ).select_related("operator__rating")
+    trips = list(_apply_filters(qs, filters or Filters()))
     if not trips:
         return []
 
@@ -84,6 +125,7 @@ def _serialize(entry: dict) -> dict:
     trip = entry["trip"]
     return {
         "id": str(trip.id),
+        "operator_id": str(trip.operator_id),
         "operator_name": trip.operator.display_name,
         "origin": trip.route.origin.name,
         "destination": trip.route.destination.name,
@@ -94,6 +136,8 @@ def _serialize(entry: dict) -> dict:
         "currency": trip.currency.code,
         "seats_available": trip.seats_available,
         "vehicle_type": trip.vehicle.vehicle_type.name,
+        "vehicle_type_code": trip.vehicle.vehicle_type_id,
+        "amenities": trip.vehicle.amenities,
         "rating_average": entry["rating_average"],
         "rating_count": entry["rating_count"],
         "score": entry["score"],

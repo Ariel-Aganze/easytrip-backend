@@ -39,7 +39,39 @@ def _reference(prefix: str) -> str:
 
 
 # --- Customer payment -------------------------------------------------------
+def payment_options(trip) -> list[dict]:
+    """Mobile Money networks a customer can pay with for this trip: those of
+    the origin and destination countries (cross-border travellers pay from
+    either side). SRS §12, §31."""
+    countries = []
+    for country in (trip.route.origin.country, trip.route.destination.country):
+        if country not in countries:
+            countries.append(country)
+    return [
+        {
+            "country": c.code,
+            "calling_code": c.calling_code,
+            "networks": list(c.payment_networks),
+        }
+        for c in countries
+    ]
+
+
+def _validate_network(booking: Booking, network: str, msisdn: str) -> None:
+    options = [o for o in payment_options(booking.trip) if o["networks"]]
+    if not options:
+        return  # no per-country config yet: accept any network
+    for option in options:
+        if network in option["networks"] and msisdn.startswith(option["calling_code"]):
+            return
+    offered = ", ".join(f"{n} ({o['calling_code']})" for o in options for n in o["networks"])
+    raise ApplicationError(
+        f"{network} with number {msisdn} can't be used for this trip. Options: {offered}."
+    )
+
+
 def initiate_payment(*, booking: Booking, network: str, msisdn: str) -> Payment:
+    _validate_network(booking, network, msisdn)
     if booking.status != Booking.Status.PENDING:
         raise ApplicationError("This booking is not awaiting payment.")
     if booking.hold_expires_at and booking.hold_expires_at <= timezone.now():

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -9,18 +10,31 @@ from apps.fleet.models import Vehicle
 from .models import Trip
 
 
-def _check_ownership(*, operator, route, vehicle) -> None:
+def _check_ownership(*, operator, route, vehicle, driver=None) -> None:
     if route.operator_id != operator.id:
         raise ApplicationError("Route does not belong to your operator.")
     if vehicle.operator_id != operator.id:
         raise ApplicationError("Vehicle does not belong to your operator.")
+    if driver is not None:
+        if driver.operator_id != operator.id:
+            raise ApplicationError("Driver does not belong to your operator.")
+        if driver.status != driver.Status.ACTIVE:
+            raise ApplicationError("This driver is inactive.")
 
 
 @transaction.atomic
 def create_trip(
-    *, operator, route, vehicle, departure_datetime, price, currency, arrival_datetime=None
+    *,
+    operator,
+    route,
+    vehicle,
+    departure_datetime,
+    price,
+    currency,
+    arrival_datetime=None,
+    driver=None,
 ) -> Trip:
-    _check_ownership(operator=operator, route=route, vehicle=vehicle)
+    _check_ownership(operator=operator, route=route, vehicle=vehicle, driver=driver)
     if departure_datetime <= timezone.now():
         raise ApplicationError("Departure must be in the future.")
     if arrival_datetime and arrival_datetime <= departure_datetime:
@@ -29,6 +43,7 @@ def create_trip(
         operator=operator,
         route=route,
         vehicle=vehicle,
+        driver=driver,
         departure_datetime=departure_datetime,
         arrival_datetime=arrival_datetime,
         price=price,
@@ -44,7 +59,8 @@ def update_trip(*, trip: Trip, **fields) -> Trip:
         raise ApplicationError("Only a draft trip can be edited.")
     route = fields.get("route", trip.route)
     vehicle = fields.get("vehicle", trip.vehicle)
-    _check_ownership(operator=trip.operator, route=route, vehicle=vehicle)
+    driver = fields.get("driver", trip.driver)
+    _check_ownership(operator=trip.operator, route=route, vehicle=vehicle, driver=driver)
     for key, value in fields.items():
         setattr(trip, key, value)
     trip.total_seats = trip.vehicle.capacity  # keep in sync while draft
@@ -60,6 +76,8 @@ def publish_trip(*, trip: Trip) -> Trip:
         raise ApplicationError("Your operator account is not approved to publish trips.")
     if trip.vehicle.status != Vehicle.Status.ACTIVE:
         raise ApplicationError("The vehicle must be active to publish.")
+    if settings.REQUIRE_VEHICLE_VERIFICATION and not trip.vehicle.is_verified:
+        raise ApplicationError("The vehicle must be verified by EASYTRIP before publishing.")
     if not trip.route.is_active:
         raise ApplicationError("The route is not active.")
     if trip.departure_datetime <= timezone.now():
@@ -70,6 +88,18 @@ def publish_trip(*, trip: Trip) -> Trip:
     trip.status = Trip.Status.PUBLISHED
     trip.published_at = timezone.now()
     trip.save(update_fields=["total_seats", "status", "published_at", "updated_at"])
+    return trip
+
+
+@transaction.atomic
+def assign_driver(*, trip: Trip, driver) -> Trip:
+    """Assign/replace the driver on a draft or published trip (drivers change
+    last-minute, unlike route/vehicle which are frozen once published)."""
+    if trip.status not in (Trip.Status.DRAFT, Trip.Status.PUBLISHED):
+        raise ApplicationError("Drivers can only be assigned to draft or published trips.")
+    _check_ownership(operator=trip.operator, route=trip.route, vehicle=trip.vehicle, driver=driver)
+    trip.driver = driver
+    trip.save(update_fields=["driver", "updated_at"])
     return trip
 
 
@@ -86,7 +116,7 @@ def unpublish_trip(*, trip: Trip) -> Trip:
 
 
 @transaction.atomic
-def cancel_trip(*, trip: Trip, reason: str = "Trip cancelled by the operator") -> Trip:
+def cancel_trip(*, trip: Trip, reason: str = "Trip cancelled by the operator", actor=None) -> Trip:
     """Cancel a trip and make every traveller whole: confirmed bookings get a
     full refund (regardless of the cancellation policy), pending ones are
     cancelled so their seats are released. A payment that lands later for a
@@ -105,6 +135,9 @@ def cancel_trip(*, trip: Trip, reason: str = "Trip cancelled by the operator") -
         refund_full(booking=booking, reason=reason)
     for booking in Booking.objects.filter(trip=trip, status=Booking.Status.PENDING):
         cancel_booking(booking=booking)
+    from apps.audit.services import audit
+
+    audit(action="trip.cancel", actor=actor, target=trip, reason=reason)
     return trip
 
 

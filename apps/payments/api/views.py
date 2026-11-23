@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.bookings.models import Booking
+from apps.common.throttling import WriteScopedRateThrottle
 
 from .. import services
 from ..models import Payment
@@ -18,6 +19,8 @@ from .serializers import PaymentInitiateSerializer, PaymentSerializer
 
 class PaymentInitiateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [WriteScopedRateThrottle]
+    throttle_scope = "payment"
 
     def post(self, request):
         serializer = PaymentInitiateSerializer(data=request.data)

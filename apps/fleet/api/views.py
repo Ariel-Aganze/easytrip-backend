@@ -6,12 +6,15 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
+from apps.common.exceptions import ApplicationError
+from apps.common.permissions import IsOperator
 from apps.operators.selectors import get_operator_for_user
 
 from .. import services
-from ..models import VehicleType
+from ..models import Driver, VehicleType
 from ..selectors import vehicles_for_user
 from .serializers import (
+    DriverSerializer,
     SeatLayoutSerializer,
     SeatSerializer,
     VehicleSerializer,
@@ -59,3 +62,37 @@ class VehicleViewSet(ModelViewSet):
             services.configure_seats(vehicle=vehicle, layout=serializer.validated_data["layout"])
             vehicle.refresh_from_db()
         return Response(SeatSerializer(vehicle.seats.all(), many=True).data)
+
+
+class DriverViewSet(ModelViewSet):
+    """CRUD /fleet/drivers/ for the operator's own drivers (?status=ACTIVE)."""
+
+    permission_classes = [IsOperator]
+    serializer_class = DriverSerializer
+
+    def _operator(self):
+        operator = get_operator_for_user(self.request.user)
+        if operator is None:
+            raise NotFound("You do not have an operator profile.")
+        return operator
+
+    def get_queryset(self):
+        qs = Driver.objects.filter(operator=self._operator())
+        if status := self.request.query_params.get("status"):
+            qs = qs.filter(status=status)
+        return qs
+
+    def perform_create(self, serializer):
+        operator = self._operator()
+        license_number = serializer.validated_data["license_number"]
+        if Driver.objects.filter(operator=operator, license_number=license_number).exists():
+            raise ApplicationError("A driver with this licence number already exists.")
+        serializer.save(operator=operator)
+
+    def perform_destroy(self, instance):
+        if instance.trips.filter(status__in=["DRAFT", "PUBLISHED"]).exists():
+            raise ApplicationError(
+                "This driver is assigned to upcoming trips. Reassign them or mark the "
+                "driver inactive instead."
+            )
+        instance.delete()

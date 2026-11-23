@@ -41,9 +41,16 @@ urlpatterns = [
     path("api/v1/operator/", include("apps.bookings.api.operator_urls")),
     path("api/v1/operator/", include("apps.payments.api.operator_urls")),
     path("api/v1/operator/", include("apps.ratings.api.operator_urls")),
+    path("api/v1/operator/", include("apps.refunds.api.operator_urls")),
     path("api/v1/admin/", include("apps.dashboards.api.admin_urls")),
     path("api/v1/operator/agents/", include("apps.operators.api.agent_urls")),
     path("api/v1/agent/", include("apps.operators.api.agent_self_urls")),
+    path("api/v1/admin/", include("apps.audit.api.urls")),
+    path("api/v1/admin/users/", include("apps.accounts.api.admin_urls")),
+    path("api/v1/admin/vehicles/", include("apps.fleet.api.admin_urls")),
+    path("api/v1/admin/trips/", include("apps.trips.api.admin_urls")),
+    path("api/v1/admin/", include("apps.payments.api.admin_urls")),
+    path("api/v1/admin/", include("apps.geo.api.admin_urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

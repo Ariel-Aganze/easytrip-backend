@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.exceptions import ApplicationError
+from apps.common.throttling import WriteScopedRateThrottle
 from apps.trips.models import Trip
 
 from .. import services
@@ -17,6 +18,8 @@ from .serializers import BookingCreateSerializer, BookingSerializer
 
 class BookingListCreateView(ListAPIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [WriteScopedRateThrottle]
+    throttle_scope = "booking"
     serializer_class = BookingSerializer
 
     def get_queryset(self):
@@ -31,6 +34,9 @@ class BookingListCreateView(ListAPIView):
             trip=data["trip"],
             passengers=data["passengers"],
             contact_phone=data.get("contact_phone", ""),
+            display_currency=data["display_currency"].code
+            if data.get("display_currency")
+            else None,
         )
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
 

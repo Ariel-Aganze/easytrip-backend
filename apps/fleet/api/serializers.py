@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from ..models import Seat, Vehicle, VehicleType
+from ..models import Driver, Seat, Vehicle, VehicleType
 
 
 class VehicleTypeSerializer(serializers.ModelSerializer):
@@ -42,6 +42,10 @@ class VehicleSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "is_verified", "seat_count", "created_at"]
 
+    def validate_amenities(self, value):
+        # Canonical form so search filters match: ["ac", " Wifi"] -> ["AC", "WIFI"]
+        return sorted({a.strip().upper() for a in value if a.strip()})
+
 
 class SeatLayoutSerializer(serializers.Serializer):
     layout = serializers.ListField(
@@ -52,3 +56,22 @@ class SeatLayoutSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Layout cannot be empty.")
         return value
+
+
+class DriverSerializer(serializers.ModelSerializer):
+    license_valid = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Driver
+        fields = [
+            "id",
+            "full_name",
+            "phone_number",
+            "license_number",
+            "license_expiry",
+            "license_valid",
+            "status",
+            "notes",
+            "created_at",
+        ]
+        read_only_fields = ["id", "license_valid", "created_at"]

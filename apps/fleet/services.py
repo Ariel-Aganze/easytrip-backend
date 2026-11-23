@@ -35,6 +35,11 @@ def create_vehicle(
 
 @transaction.atomic
 def update_vehicle(*, vehicle: Vehicle, **fields) -> Vehicle:
+    new_status = fields.get("status", vehicle.status)
+    if vehicle.status == Vehicle.Status.SUSPENDED and new_status != Vehicle.Status.SUSPENDED:
+        raise ApplicationError("This vehicle was suspended by an administrator.")
+    if new_status == Vehicle.Status.SUSPENDED and vehicle.status != Vehicle.Status.SUSPENDED:
+        raise ApplicationError("Only an administrator can suspend a vehicle.")
     for key, value in fields.items():
         setattr(vehicle, key, value)
     vehicle.save()
@@ -65,3 +70,28 @@ def configure_seats(*, vehicle: Vehicle, layout: list[list[str | None]]):
     vehicle.capacity = len(seats)
     vehicle.save(update_fields=["capacity", "updated_at"])
     return vehicle.seats.all()
+
+
+@transaction.atomic
+def admin_set_vehicle_verification(*, vehicle: Vehicle, verified: bool) -> Vehicle:
+    vehicle.is_verified = verified
+    vehicle.save(update_fields=["is_verified", "updated_at"])
+    return vehicle
+
+
+@transaction.atomic
+def admin_suspend_vehicle(*, vehicle: Vehicle) -> Vehicle:
+    """Blocks publishing new trips with this vehicle. Trips already published
+    keep running; an admin cancels those explicitly if needed."""
+    vehicle.status = Vehicle.Status.SUSPENDED
+    vehicle.save(update_fields=["status", "updated_at"])
+    return vehicle
+
+
+@transaction.atomic
+def admin_reinstate_vehicle(*, vehicle: Vehicle) -> Vehicle:
+    if vehicle.status != Vehicle.Status.SUSPENDED:
+        raise ApplicationError("This vehicle is not suspended.")
+    vehicle.status = Vehicle.Status.ACTIVE
+    vehicle.save(update_fields=["status", "updated_at"])
+    return vehicle

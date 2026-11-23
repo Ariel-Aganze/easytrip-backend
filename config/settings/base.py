@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apps.notifications",
     "apps.search",
     "apps.dashboards",
+    "apps.audit",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -125,6 +126,18 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "apps.common.exceptions.custom_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    # Per-endpoint limits (views opt in with `throttle_scope`). Counts live in
+    # the default cache (Redis), so they hold across all API workers.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("THROTTLE_LOGIN", default="10/min"),
+        "register": env("THROTTLE_REGISTER", default="5/hour"),
+        "otp": env("THROTTLE_OTP", default="5/hour"),
+        "otp_verify": env("THROTTLE_OTP_VERIFY", default="20/hour"),
+        "booking": env("THROTTLE_BOOKING", default="20/hour"),
+        "payment": env("THROTTLE_PAYMENT", default="20/hour"),
+        "ticket_validate": env("THROTTLE_TICKET_VALIDATE", default="600/hour"),
+    },
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=1),  # behind Render's proxy: real client IP
 }
 
 SIMPLE_JWT = {
@@ -143,6 +156,13 @@ SPECTACULAR_SETTINGS = {
 }
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default="redis://localhost:6379/2"),
+        "KEY_PREFIX": "easytrip",
+    }
+}
 BOOKING_HOLD_SECONDS = env.int("BOOKING_HOLD_SECONDS", default=600)  # 10-minute hold
 TESTING = False
 
@@ -156,6 +176,15 @@ PAYOUT_RELEASE_DELAY_HOURS = env.int("PAYOUT_RELEASE_DELAY_HOURS", default=2)
 PAYOUT_MAX_ATTEMPTS = env.int("PAYOUT_MAX_ATTEMPTS", default=10)
 PAYOUT_STALE_MINUTES = env.int("PAYOUT_STALE_MINUTES", default=10)  # stuck PENDING -> resend
 TRIP_COMPLETE_GRACE_HOURS = env.int("TRIP_COMPLETE_GRACE_HOURS", default=6)
+# SRS §23: vehicles "pourront" be verified before selling. When True, only
+# admin-verified vehicles can be used on published trips.
+REQUIRE_VEHICLE_VERIFICATION = env.bool("REQUIRE_VEHICLE_VERIFICATION", default=False)
+
+# SMS one-time codes (phone verification, password reset)
+OTP_LENGTH = 6
+OTP_TTL_SECONDS = env.int("OTP_TTL_SECONDS", default=600)
+OTP_MAX_ATTEMPTS = env.int("OTP_MAX_ATTEMPTS", default=5)
+OTP_RESEND_SECONDS = env.int("OTP_RESEND_SECONDS", default=60)
 
 # Ops alerts (auto-refunds, money anomalies) are emailed here and logged.
 # Format: "Name <email>,Other <email2>"

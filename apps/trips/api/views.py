@@ -5,7 +5,7 @@ from datetime import date as date_cls
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
@@ -56,7 +56,21 @@ class TripManagementViewSet(ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
-        trip = services.cancel_trip(trip=self.get_object())
+        trip = services.cancel_trip(trip=self.get_object(), actor=request.user)
+        return Response(self.get_serializer(trip).data)
+
+    @action(detail=True, methods=["post"], url_path="assign-driver")
+    def assign_driver(self, request, pk=None):
+        """POST {"driver": "<uuid>" | null} — works on published trips too."""
+        from apps.fleet.models import Driver
+
+        driver_id = request.data.get("driver")
+        driver = (
+            get_object_or_404(Driver, pk=driver_id, operator=self._operator())
+            if driver_id
+            else None
+        )
+        trip = services.assign_driver(trip=self.get_object(), driver=driver)
         return Response(self.get_serializer(trip).data)
 
     @action(detail=True, methods=["post"])
@@ -112,4 +126,20 @@ class TripDetailView(RetrieveAPIView):
     serializer_class = TripDetailSerializer
 
     def get_queryset(self):
-        return published_trips()
+        return published_trips().select_related(
+            "route__origin__country", "route__destination__country"
+        )
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["display_currency"] = _display_currency(self.request)
+        return ctx
+
+
+def _display_currency(request) -> str | None:
+    from apps.geo.models import Currency
+
+    code = (request.query_params.get("display_currency") or "").upper() or None
+    if code and not Currency.objects.filter(code=code, is_active=True).exists():
+        raise ValidationError({"display_currency": f"Unknown currency {code!r}."})
+    return code

@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.throttling import WriteScopedRateThrottle
 from apps.operators.selectors import get_operator_for_user, is_active_agent_of
 from apps.trips.models import Trip
 
@@ -60,6 +61,8 @@ class TicketQRView(APIView):
 
 class TicketValidateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [WriteScopedRateThrottle]
+    throttle_scope = "ticket_validate"  # also slows brute-forcing QR tokens
 
     def post(self, request):
         serializer = TicketValidateSerializer(data=request.data)

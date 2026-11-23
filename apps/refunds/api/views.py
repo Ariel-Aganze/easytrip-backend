@@ -7,7 +7,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import audit
 from apps.bookings.models import Booking
+from apps.common.exceptions import ApplicationError
 from apps.common.permissions import IsAdministrator
 
 from .. import services
@@ -54,6 +56,31 @@ class RefundDetailView(RetrieveAPIView):
 
 
 class AdminRefundListView(ListAPIView):
+    """GET /admin/refunds/?status=&kind="""
+
     permission_classes = [IsAdministrator]
     serializer_class = RefundAdminSerializer
-    queryset = Refund.objects.select_related("currency").all()
+
+    def get_queryset(self):
+        qs = Refund.objects.select_related("currency").all()
+        params = self.request.query_params
+        if status := params.get("status"):
+            qs = qs.filter(status=status)
+        if kind := params.get("kind"):
+            qs = qs.filter(kind=kind)
+        return qs
+
+
+class AdminRefundRetryView(APIView):
+    """POST /admin/refunds/{id}/retry/ — re-send a FAILED refund now."""
+
+    serializer_class = RefundAdminSerializer
+    permission_classes = [IsAdministrator]
+
+    def post(self, request, pk):
+        refund = get_object_or_404(Refund, pk=pk)
+        if refund.status != Refund.Status.FAILED:
+            raise ApplicationError("Only a failed refund can be retried.")
+        refund = services.retry_refund(refund=refund)
+        audit(action="refund.retry", target=refund, request=request, status=refund.status)
+        return Response(RefundAdminSerializer(refund).data)

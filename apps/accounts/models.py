@@ -35,6 +35,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(_("full name"), max_length=255)
     role = models.CharField(_("role"), max_length=20, choices=Role.choices, default=Role.CUSTOMER)
 
+    phone_verified = models.BooleanField(
+        _("phone verified"), default=False, help_text=_("Confirmed by an SMS code.")
+    )
+    phone_verified_at = models.DateTimeField(null=True, blank=True)
+
     is_active = models.BooleanField(_("active"), default=True)
     is_staff = models.BooleanField(_("staff status"), default=False)
     date_joined = models.DateTimeField(_("date joined"), default=timezone.now)

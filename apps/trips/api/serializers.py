@@ -3,7 +3,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from apps.fleet.api.serializers import SeatSerializer
-from apps.fleet.models import Vehicle
+from apps.fleet.models import Driver, Vehicle
 from apps.geo.models import Currency
 from apps.routing.models import Route
 
@@ -15,6 +15,10 @@ class TripManagementSerializer(serializers.ModelSerializer):
 
     route = serializers.PrimaryKeyRelatedField(queryset=Route.objects.all())
     vehicle = serializers.PrimaryKeyRelatedField(queryset=Vehicle.objects.all())
+    driver = serializers.PrimaryKeyRelatedField(
+        queryset=Driver.objects.all(), required=False, allow_null=True
+    )
+    driver_name = serializers.CharField(source="driver.full_name", read_only=True, default=None)
     currency = serializers.SlugRelatedField(slug_field="code", queryset=Currency.objects.all())
     seats_available = serializers.IntegerField(read_only=True)
 
@@ -24,6 +28,8 @@ class TripManagementSerializer(serializers.ModelSerializer):
             "id",
             "route",
             "vehicle",
+            "driver",
+            "driver_name",
             "departure_datetime",
             "arrival_datetime",
             "price",
@@ -84,10 +90,35 @@ class TripDetailSerializer(TripSearchResultSerializer):
         source="vehicle.seat_selection_mode", read_only=True
     )
     seats = SeatSerializer(source="vehicle.seats", many=True, read_only=True)
+    payment_options = serializers.SerializerMethodField()
+    display = serializers.SerializerMethodField()
 
     class Meta(TripSearchResultSerializer.Meta):
         fields = TripSearchResultSerializer.Meta.fields + [
             "total_seats",
             "seat_selection_mode",
             "seats",
+            "payment_options",
+            "display",
         ]
+
+    def get_payment_options(self, obj) -> list[dict]:
+        from apps.payments.services import payment_options
+
+        return payment_options(obj)
+
+    def get_display(self, obj) -> dict | None:
+        """Approximate price in ?display_currency= (you still pay `price` `currency`)."""
+        return display_price(obj.price, obj.currency_id, self.context.get("display_currency"))
+
+
+def display_price(amount, currency: str, display_currency: str | None) -> dict | None:
+    from apps.geo.currency import convert
+
+    if not display_currency or display_currency == currency:
+        return None
+    converted = convert(amount, currency, display_currency)
+    if converted is None:
+        return None
+    value, rate = converted
+    return {"currency": display_currency, "price": str(value), "rate": str(rate)}

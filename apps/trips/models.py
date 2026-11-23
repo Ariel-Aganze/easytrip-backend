@@ -20,6 +20,13 @@ class Trip(BaseModel):
     )
     route = models.ForeignKey("routing.Route", on_delete=models.PROTECT, related_name="trips")
     vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="trips")
+    driver = models.ForeignKey(
+        "fleet.Driver",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="trips",
+    )
 
     departure_datetime = models.DateTimeField()
     arrival_datetime = models.DateTimeField(null=True, blank=True)

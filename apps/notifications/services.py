@@ -4,7 +4,13 @@ from django.template import Context, Template
 from django.utils import timezone
 
 from .channels import get_channel
-from .models import Channel, Notification, NotificationPreference, NotificationTemplate
+from .models import (
+    Channel,
+    DeviceToken,
+    Notification,
+    NotificationPreference,
+    NotificationTemplate,
+)
 
 _PREF_FIELD = {
     Channel.EMAIL: "email_enabled",
@@ -30,12 +36,16 @@ def _template(event, channel, language) -> NotificationTemplate | None:
     )
 
 
-def _recipient_address(user, channel) -> str:
+def _recipient_addresses(user, channel) -> list[str]:
     if channel == Channel.EMAIL:
-        return user.email or ""
+        return [user.email] if user.email else []
     if channel in (Channel.SMS, Channel.WHATSAPP):
-        return user.phone_number or ""
-    return ""  # PUSH needs a registered device token (future)
+        return [user.phone_number] if user.phone_number else []
+    if channel == Channel.PUSH:
+        return list(
+            DeviceToken.objects.filter(user=user, is_active=True).values_list("token", flat=True)
+        )
+    return []
 
 
 def _render(text: str, context: dict) -> str:
@@ -78,28 +88,28 @@ def dispatch(*, user, event, context: dict, related_id: str | None = None) -> li
         template = _template(event, channel, pref.language)
         if template is None:
             continue
-        address = _recipient_address(user, channel)
-        if not address:
-            continue
-        dedupe = f"{event}:{related_id}:{channel}" if related_id else None
-        if dedupe and Notification.objects.filter(dedupe_key=dedupe).exists():
-            continue
-        notification = Notification.objects.create(
-            user=user,
-            event=event,
-            channel=channel,
-            to_address=address,
-            subject=_render(template.subject, context),
-            body=_render(template.body, context),
-            dedupe_key=dedupe,
-            metadata=context,
-        )
-        from apps.common.tasks import enqueue
+        for address in _recipient_addresses(user, channel):
+            dedupe = f"{event}:{related_id}:{channel}" if related_id else None
+            if dedupe and channel == Channel.PUSH:
+                dedupe = f"{dedupe}:{address[-16:]}"  # one push per device
+            if dedupe and Notification.objects.filter(dedupe_key=dedupe).exists():
+                continue
+            notification = Notification.objects.create(
+                user=user,
+                event=event,
+                channel=channel,
+                to_address=address,
+                subject=_render(template.subject, context),
+                body=_render(template.body, context),
+                dedupe_key=dedupe,
+                metadata=context,
+            )
+            from apps.common.tasks import enqueue
 
-        from .tasks import send_notification_task
+            from .tasks import send_notification_task
 
-        enqueue(send_notification_task, str(notification.id))
-        sent.append(notification)
+            enqueue(send_notification_task, str(notification.id))
+            sent.append(notification)
     return sent
 
 

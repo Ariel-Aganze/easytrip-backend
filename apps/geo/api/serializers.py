@@ -14,7 +14,15 @@ class CountrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Country
-        fields = ["code", "name", "calling_code", "default_currency", "default_language"]
+        fields = [
+            "code",
+            "name",
+            "calling_code",
+            "default_currency",
+            "default_language",
+            "payment_networks",
+            "vat_rate",
+        ]
 
 
 class CitySerializer(serializers.ModelSerializer):

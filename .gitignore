@@ -18,3 +18,5 @@ media/
 !.env.example
 # Celery beat
 celerybeat-schedule*
+# Redis snapshot (if redis-server is started from this folder)
+dump.rdb

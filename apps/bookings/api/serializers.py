@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.geo.models import Currency
 from apps.trips.models import Trip
 
 from ..models import Booking, Passenger
@@ -19,6 +20,12 @@ class BookingCreateSerializer(serializers.Serializer):
     )
     passengers = PassengerInputSerializer(many=True)
     contact_phone = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    display_currency = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=Currency.objects.filter(is_active=True),
+        required=False,
+        allow_null=True,
+    )
 
     def validate_passengers(self, value):
         if not value:
@@ -34,6 +41,7 @@ class PassengerSerializer(serializers.ModelSerializer):
 
 class BookingSerializer(serializers.ModelSerializer):
     currency = serializers.CharField(source="currency.code", read_only=True)
+    display_currency = serializers.CharField(source="display_currency_id", read_only=True)
     passengers = PassengerSerializer(many=True, read_only=True)
 
     class Meta:
@@ -47,6 +55,9 @@ class BookingSerializer(serializers.ModelSerializer):
             "currency",
             "unit_price",
             "ticket_total",
+            "display_currency",
+            "display_total",
+            "display_rate",
             "hold_expires_at",
             "passengers",
             "created_at",

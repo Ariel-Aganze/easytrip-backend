@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    AdminDocumentApproveView,
+    AdminDocumentRejectView,
     AdminOperatorApproveView,
     AdminOperatorDetailView,
     AdminOperatorListView,
@@ -18,4 +20,14 @@ urlpatterns = [
     path("<uuid:pk>/reject/", AdminOperatorRejectView.as_view(), name="reject"),
     path("<uuid:pk>/suspend/", AdminOperatorSuspendView.as_view(), name="suspend"),
     path("<uuid:pk>/reactivate/", AdminOperatorReactivateView.as_view(), name="reactivate"),
+    path(
+        "<uuid:pk>/documents/<uuid:doc_id>/approve/",
+        AdminDocumentApproveView.as_view(),
+        name="document-approve",
+    ),
+    path(
+        "<uuid:pk>/documents/<uuid:doc_id>/reject/",
+        AdminDocumentRejectView.as_view(),
+        name="document-reject",
+    ),
 ]

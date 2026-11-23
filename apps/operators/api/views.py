@@ -7,10 +7,11 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import audit
 from apps.common.permissions import IsAdministrator
 
 from .. import services
-from ..models import AgentMembership, Operator
+from ..models import AgentMembership, Operator, OperatorDocument
 from ..selectors import (
     agents_for_operator,
     get_operator_for_user,
@@ -21,6 +22,7 @@ from .serializers import (
     AddAgentSerializer,
     AgentMembershipSerializer,
     OperatorAdminSerializer,
+    OperatorDocumentAdminSerializer,
     OperatorDocumentSerializer,
     OperatorDocumentUploadSerializer,
     OperatorSerializer,
@@ -119,6 +121,7 @@ class AdminOperatorApproveView(APIView):
         operator = services.approve_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
         )
+        audit(action="operator.approve", target=operator, request=request)
         return Response(OperatorSerializer(operator).data)
 
 
@@ -133,6 +136,12 @@ class AdminOperatorRejectView(APIView):
             admin=request.user,
             reason=serializer.validated_data["reason"],
         )
+        audit(
+            action="operator.reject",
+            target=operator,
+            request=request,
+            reason=serializer.validated_data["reason"],
+        )
         return Response(OperatorSerializer(operator).data)
 
 
@@ -143,6 +152,7 @@ class AdminOperatorSuspendView(APIView):
         operator = services.suspend_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
         )
+        audit(action="operator.suspend", target=operator, request=request)
         return Response(OperatorSerializer(operator).data)
 
 
@@ -153,6 +163,7 @@ class AdminOperatorReactivateView(APIView):
         operator = services.reactivate_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
         )
+        audit(action="operator.reactivate", target=operator, request=request)
         return Response(OperatorSerializer(operator).data)
 
 
@@ -185,3 +196,34 @@ class MyOperatorsView(APIView):
 
     def get(self, request):
         return Response(OperatorSerializer(operators_for_agent(request.user), many=True).data)
+
+
+class AdminDocumentReviewView(APIView):
+    """POST /admin/operators/{id}/documents/{doc_id}/approve|reject/ {"note": "..."}"""
+
+    serializer_class = OperatorDocumentAdminSerializer
+    permission_classes = [IsAdministrator]
+    approve = True
+
+    def post(self, request, pk, doc_id):
+        document = get_object_or_404(OperatorDocument, pk=doc_id, operator_id=pk)
+        document = services.review_document(
+            document=document, approve=self.approve, note=request.data.get("note", "")
+        )
+        audit(
+            action="document.approve" if self.approve else "document.reject",
+            target=document.operator,
+            request=request,
+            document=str(document.id),
+            document_type=document.document_type,
+            note=document.note,
+        )
+        return Response(OperatorDocumentAdminSerializer(document).data)
+
+
+class AdminDocumentApproveView(AdminDocumentReviewView):
+    approve = True
+
+
+class AdminDocumentRejectView(AdminDocumentReviewView):
+    approve = False
