@@ -15,6 +15,7 @@ class Ticket(BaseModel):
         VALID = "VALID", _("Valid")
         USED = "USED", _("Used / boarded")
         CANCELLED = "CANCELLED", _("Cancelled")
+        NO_SHOW = "NO_SHOW", _("No-show")  # trip completed, never scanned
 
     ticket_number = models.CharField(max_length=16, unique=True)
     booking = models.ForeignKey(

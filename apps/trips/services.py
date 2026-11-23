@@ -86,19 +86,59 @@ def unpublish_trip(*, trip: Trip) -> Trip:
 
 
 @transaction.atomic
-def cancel_trip(*, trip: Trip) -> Trip:
+def cancel_trip(*, trip: Trip, reason: str = "Trip cancelled by the operator") -> Trip:
+    """Cancel a trip and make every traveller whole: confirmed bookings get a
+    full refund (regardless of the cancellation policy), pending ones are
+    cancelled so their seats are released. A payment that lands later for a
+    cancelled booking is refunded automatically by the payments layer."""
+    from apps.bookings.models import Booking
+    from apps.bookings.services import cancel_booking
+    from apps.refunds.services import refund_full
+
+    trip = Trip.objects.select_for_update().get(pk=trip.pk)
     if trip.status in (Trip.Status.CANCELLED, Trip.Status.COMPLETED):
         raise ApplicationError("This trip is already closed.")
     trip.status = Trip.Status.CANCELLED
     trip.save(update_fields=["status", "updated_at"])
-    # Refunds for any existing bookings are handled in the refunds step.
+
+    for booking in Booking.objects.filter(trip=trip, status=Booking.Status.CONFIRMED):
+        refund_full(booking=booking, reason=reason)
+    for booking in Booking.objects.filter(trip=trip, status=Booking.Status.PENDING):
+        cancel_booking(booking=booking)
     return trip
 
 
 @transaction.atomic
 def complete_trip(*, trip: Trip) -> Trip:
+    """Close a trip after it ran. Tickets never scanned become NO_SHOW."""
+    from apps.ticketing.services import mark_no_shows
+
     if trip.status != Trip.Status.PUBLISHED:
         raise ApplicationError("Only a published trip can be completed.")
     trip.status = Trip.Status.COMPLETED
     trip.save(update_fields=["status", "updated_at"])
+    mark_no_shows(trip=trip)
     return trip
+
+
+def complete_finished_trips() -> int:
+    """Periodic: complete published trips whose arrival (or departure plus the
+    route's estimated duration) is more than TRIP_COMPLETE_GRACE_HOURS ago."""
+    from datetime import timedelta
+
+    from django.conf import settings
+
+    now = timezone.now()
+    grace = timedelta(hours=settings.TRIP_COMPLETE_GRACE_HOURS)
+    count = 0
+    candidates = Trip.objects.filter(
+        status=Trip.Status.PUBLISHED, departure_datetime__lte=now - grace
+    ).select_related("route")
+    for trip in candidates:
+        end = trip.arrival_datetime or trip.departure_datetime + timedelta(
+            minutes=trip.route.estimated_duration_minutes or 0
+        )
+        if end + grace <= now:
+            complete_trip(trip=trip)
+            count += 1
+    return count

@@ -45,6 +45,13 @@ def cancel_tickets_for_booking(*, booking: Booking) -> None:
     booking.tickets.exclude(status=Ticket.Status.USED).update(status=Ticket.Status.CANCELLED)
 
 
+def mark_no_shows(*, trip: Trip) -> int:
+    """After a trip runs, tickets that were never scanned become NO_SHOW."""
+    return Ticket.objects.filter(trip=trip, status=Ticket.Status.VALID).update(
+        status=Ticket.Status.NO_SHOW, updated_at=timezone.now()
+    )
+
+
 def _ensure_can_scan(*, ticket: Ticket, user) -> None:
     if user.is_superuser or user.role == "ADMIN":
         return
