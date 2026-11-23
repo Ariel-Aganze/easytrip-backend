@@ -14,3 +14,16 @@ REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = [  # noqa: F405
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True  # dev only; locked down in production
+
+# Show the app's own INFO logs in the runserver console. In dev, SMS / WhatsApp /
+# push go through the console channel, so this is where OTP codes appear.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "[{levelname}] {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "loggers": {
+        "easytrip": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "apps": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

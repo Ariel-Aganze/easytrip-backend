@@ -25,9 +25,9 @@ import yaml
 API_PREFIX = "/api/v1"
 BACKEND = Path(__file__).resolve().parent.parent
 
-# web: apiFetch<...>(`/path/${id}/` , { method: "POST" ... }); the string itself
+# web: apiFetch / apiFetchAll / apiFetchPage<...>(`/path/${id}/`, { method: "POST" }); the string
 # is read by _read_string, since template literals can nest backticks.
-TS_CALL = re.compile(r"apiFetch\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\s*\(\s*(?=[`'\"])", re.S)
+TS_CALL = re.compile(r"apiFetch(?:All|Page)?\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\s*\(\s*(?=[`'\"])", re.S)
 TS_METHOD = re.compile(r"method:\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']")
 # mobile: _dio.get<dynamic>('/trips/$tripId/', ...)
 DART_CALL = re.compile(r"\.(get|post|put|patch|delete)\s*(?:<[^>]*>)?\s*\(\s*(['\"])(/.*?)\2", re.S)
@@ -109,7 +109,7 @@ def _calls_in(root: Path, globs: list[str], pattern: re.Pattern, lang: str) -> l
                 where = f"{file.relative_to(root.parent)}:{line}"
                 if lang == "ts":
                     body, end = _read_string(text, match.end())
-                    tail = text[end : end + 300].split("apiFetch", 1)[0]
+                    tail = re.split(r"apiFetch", text[end : end + 300], maxsplit=1)[0]
                     method_match = TS_METHOD.search(tail)
                     method = method_match.group(1) if method_match else "GET"
                     raw = _strip_template_exprs(body)

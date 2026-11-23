@@ -22,3 +22,18 @@ STORAGES = {
 
 # The web app's origin(s) may call the API; set from the environment
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])  # noqa: F405
+
+# Error reporting: enabled when SENTRY_DSN is set (sentry-sdk is in production.txt).
+SENTRY_DSN = env("SENTRY_DSN", default="")  # noqa: F405
+if SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.celery import CeleryIntegration
+    from sentry_sdk.integrations.django import DjangoIntegration
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration(), CeleryIntegration()],
+        environment=env("SENTRY_ENVIRONMENT", default="production"),  # noqa: F405
+        traces_sample_rate=0.0,
+        send_default_pii=False,  # no user IPs / cookies / request bodies
+    )
