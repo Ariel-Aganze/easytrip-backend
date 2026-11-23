@@ -1,0 +1,73 @@
+# Local development stack: Postgres + Redis + API + Celery worker + Celery beat.
+#   cp .env.example .env   (set DJANGO_SECRET_KEY)
+#   docker compose up --build
+#   docker compose exec api python manage.py createsuperuser
+# API → http://localhost:8000  ·  docs → http://localhost:8000/api/docs/
+#
+# Values below override the host-oriented URLs in .env so containers reach
+# each other by service name.
+
+x-backend: &backend
+  build:
+    context: .
+    args:
+      REQUIREMENTS: local
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.local
+    DATABASE_URL: postgres://easytrip:easytrip@db:5432/easytrip
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: easytrip
+      POSTGRES_USER: easytrip
+      POSTGRES_PASSWORD: easytrip
+    ports:
+      - "5433:5432" # 5433 on the host so it doesn't clash with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U easytrip -d easytrip"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379" # 6380 on the host so it doesn't clash with a local Redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *backend
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *backend
+    command: celery -A config worker -l info
+
+  beat:
+    <<: *backend
+    # Schedule state goes to /tmp so it isn't written into the mounted source tree.
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+
+volumes:
+  pgdata:
