@@ -6,6 +6,7 @@ from __future__ import annotations
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext as _
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView, get_object_or_404
@@ -55,7 +56,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(_("A user with this email already exists."))
         return value or None
 
 
@@ -72,12 +73,12 @@ class AdminUserCreateSerializer(serializers.Serializer):
 
     def validate_phone_number(self, value):
         if User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError("A user with this phone number already exists.")
+            raise serializers.ValidationError(_("A user with this phone number already exists."))
         return value
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(_("A user with this email already exists."))
         return value or None
 
     def validate_password(self, value):
@@ -99,7 +100,9 @@ class AdminUserListView(ListAPIView):
         params = self.request.query_params
         if role := params.get("role"):
             if role not in User.Role.values:
-                raise ValidationError({"role": f"Must be one of {User.Role.values}."})
+                raise ValidationError(
+                    {"role": _("Must be one of %(values)s.") % {"values": User.Role.values}}
+                )
             qs = qs.filter(role=role)
         if (active := params.get("is_active")) in ("true", "false"):
             qs = qs.filter(is_active=active == "true")
@@ -153,9 +156,9 @@ class AdminUserSuspendView(APIView):
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
         if user.pk == request.user.pk:
-            raise ApplicationError("You cannot suspend your own account.")
+            raise ApplicationError(_("You cannot suspend your own account."))
         if user.is_superuser and not request.user.is_superuser:
-            raise ApplicationError("Only a superuser can suspend a superuser.")
+            raise ApplicationError(_("Only a superuser can suspend a superuser."))
         user.is_active = False
         user.save(update_fields=["is_active"])
         _revoke_sessions(user)

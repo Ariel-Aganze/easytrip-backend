@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.db.models import Avg, Count
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -11,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsOperator
+from apps.geo.fields import LocalDateTimeField
 from apps.operators.selectors import require_operator
 
 from ..models import Review
@@ -32,6 +34,7 @@ class OperatorReviewSerializer(serializers.ModelSerializer):
     passenger_name = serializers.SerializerMethodField()
     trip_label = serializers.SerializerMethodField()
     departure_datetime = serializers.DateTimeField(source="trip.departure_datetime")
+    departure_local = LocalDateTimeField(source="trip")
 
     class Meta:
         model = Review
@@ -45,6 +48,7 @@ class OperatorReviewSerializer(serializers.ModelSerializer):
             "passenger_name",
             "trip_label",
             "departure_datetime",
+            "departure_local",
             "created_at",
         ]
         read_only_fields = fields
@@ -75,7 +79,7 @@ class OperatorOwnReviewsView(ListAPIView):
         )
         if rating := self.request.query_params.get("rating"):
             if rating not in {"1", "2", "3", "4", "5"}:
-                raise ValidationError({"rating": "Must be 1-5."})
+                raise ValidationError({"rating": _("Must be 1-5.")})
             qs = qs.filter(overall_rating=int(rating))
         return qs
 

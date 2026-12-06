@@ -1,0 +1,734 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: easytrip\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Personal info"
+msgstr "Informations personnelles"
+
+msgid "Permissions"
+msgstr "Permissions"
+
+msgid "Important dates"
+msgstr "Dates importantes"
+
+msgid "A user with this email already exists."
+msgstr "Un utilisateur avec cet e-mail existe déjà."
+
+msgid "A user with this phone number already exists."
+msgstr "Un utilisateur avec ce numéro de téléphone existe déjà."
+
+msgid "You cannot suspend your own account."
+msgstr "Vous ne pouvez pas suspendre votre propre compte."
+
+msgid "Only a superuser can suspend a superuser."
+msgstr "Seul un super-utilisateur peut suspendre un super-utilisateur."
+
+#, python-format
+msgid "Must be one of %(values)s."
+msgstr "Doit être l'une des valeurs suivantes : %(values)s."
+
+msgid "Your current password is incorrect."
+msgstr "Votre mot de passe actuel est incorrect."
+
+msgid "This code has expired. Request a new one."
+msgstr "Ce code a expiré. Demandez-en un nouveau."
+
+msgid "A valid refresh token is required."
+msgstr "Un jeton de rafraîchissement valide est requis."
+
+msgid "The phone number must be set."
+msgstr "Le numéro de téléphone est obligatoire."
+
+msgid "Superuser must have is_staff=True."
+msgstr "Un super-utilisateur doit avoir is_staff=True."
+
+msgid "Superuser must have is_superuser=True."
+msgstr "Un super-utilisateur doit avoir is_superuser=True."
+
+msgid "Enter a valid international phone number (E.164), e.g. +243991234567."
+msgstr "Saisissez un numéro international valide (E.164), ex. +243991234567."
+
+msgid "phone number"
+msgstr "numéro de téléphone"
+
+msgid "email address"
+msgstr "adresse e-mail"
+
+msgid "full name"
+msgstr "nom complet"
+
+msgid "role"
+msgstr "rôle"
+
+msgid "phone verified"
+msgstr "téléphone vérifié"
+
+msgid "active"
+msgstr "actif"
+
+msgid "staff status"
+msgstr "statut équipe"
+
+msgid "date joined"
+msgstr "date d'inscription"
+
+msgid "user"
+msgstr "utilisateur"
+
+msgid "users"
+msgstr "utilisateurs"
+
+msgid "Customer"
+msgstr "Client"
+
+msgid "Operator"
+msgstr "Transporteur"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Administrator"
+msgstr "Administrateur"
+
+msgid "International format, e.g. +243991234567."
+msgstr "Format international, ex. +243991234567."
+
+msgid "Confirmed by an SMS code."
+msgstr "Confirmé par un code SMS."
+
+msgid "We couldn't send the code by SMS. Please try again shortly."
+msgstr "Impossible d'envoyer le code par SMS. Réessayez dans un instant."
+
+msgid "Too many wrong attempts. Request a new code."
+msgstr "Trop de tentatives incorrectes. Demandez un nouveau code."
+
+msgid "The code is incorrect."
+msgstr "Le code est incorrect."
+
+#, python-format
+msgid ""
+"A code was just sent. Wait %(OTP_RESEND_SECONDS)s seconds to request "
+"another."
+msgstr ""
+"Un code vient d'être envoyé. Attendez %(OTP_RESEND_SECONDS)s secondes avant "
+"d'en demander un autre."
+
+msgid "You cannot view this trip's bookings."
+msgstr "Vous ne pouvez pas voir les réservations de ce voyage."
+
+msgid "At least one passenger is required."
+msgstr "Au moins un passager est requis."
+
+msgid ""
+"This booking is paid. Request a cancellation via /refunds/ so the refund "
+"policy applies."
+msgstr ""
+"Cette réservation est payée. Demandez l'annulation via /refunds/ pour que la"
+" politique de remboursement s'applique."
+
+msgid "Pending payment"
+msgstr "En attente de paiement"
+
+msgid "Confirmed"
+msgstr "Confirmée"
+
+msgid "Cancelled"
+msgstr "Annulé"
+
+msgid "Expired"
+msgstr "Expirée"
+
+msgid "Not enough seats available for this trip."
+msgstr "Pas assez de places disponibles pour ce voyage."
+
+msgid "This trip is not open for booking."
+msgstr "Ce voyage n'est pas ouvert à la réservation."
+
+msgid "This trip has already departed."
+msgstr "Ce voyage est déjà parti."
+
+msgid "Only a pending booking can be confirmed."
+msgstr "Seule une réservation en attente peut être confirmée."
+
+msgid "This booking cannot be cancelled."
+msgstr "Cette réservation ne peut pas être annulée."
+
+msgid "Only an expired booking can be revived."
+msgstr "Seule une réservation expirée peut être réactivée."
+
+msgid "This trip is no longer open for booking."
+msgstr "Ce voyage n'est plus ouvert à la réservation."
+
+msgid "Each passenger must select a seat for this trip."
+msgstr "Chaque passager doit choisir un siège pour ce voyage."
+
+msgid "The same seat was selected more than once."
+msgstr "Le même siège a été choisi plusieurs fois."
+
+#, python-format
+msgid "Seat %(failed)s is no longer available."
+msgstr "Le siège %(failed)s n'est plus disponible."
+
+msgid "One or more seats were taken before payment completed."
+msgstr "Un ou plusieurs sièges ont été pris avant la fin du paiement."
+
+#, python-format
+msgid "Seat %(seat)s was taken after the hold expired."
+msgstr ""
+"Le siège %(seat)s a été pris après l'expiration de la réservation "
+"temporaire."
+
+#, python-format
+msgid "Seat %(seat)s is being booked by someone else."
+msgstr "Le siège %(seat)s est en cours de réservation par quelqu'un d'autre."
+
+#, python-format
+msgid "Seat %(seat)s does not exist on this vehicle."
+msgstr "Le siège %(seat)s n'existe pas dans ce véhicule."
+
+#, python-format
+msgid "Seat %(seat)s is no longer available."
+msgstr "Le siège %(seat)s n'est plus disponible."
+
+msgid "You do not have an operator profile."
+msgstr "Vous n'avez pas de profil transporteur."
+
+msgid "Layout cannot be empty."
+msgstr "Le plan ne peut pas être vide."
+
+msgid "A driver with this licence number already exists."
+msgstr "Un chauffeur avec ce numéro de permis existe déjà."
+
+msgid ""
+"This driver is assigned to upcoming trips. Reassign them or mark the driver "
+"inactive instead."
+msgstr ""
+"Ce chauffeur est assigné à des voyages à venir. Réassignez-les ou marquez "
+"plutôt le chauffeur comme inactif."
+
+msgid "model"
+msgstr "modèle"
+
+msgid "Customer chooses seat"
+msgstr "Le client choisit son siège"
+
+msgid "Seat assigned automatically"
+msgstr "Siège attribué automatiquement"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Inactive"
+msgstr "Inactif"
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Suspended by admin"
+msgstr "Suspendu par l'administration"
+
+msgid "Total seats; kept in sync with the seat map."
+msgstr "Nombre total de places ; synchronisé avec le plan des sièges."
+
+msgid "Set by an administrator after document checks."
+msgstr "Défini par un administrateur après vérification des documents."
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "VIP"
+msgstr "VIP"
+
+msgid "Premium"
+msgstr "Premium"
+
+msgid "This vehicle was suspended by an administrator."
+msgstr "Ce véhicule a été suspendu par un administrateur."
+
+msgid "Only an administrator can suspend a vehicle."
+msgstr "Seul un administrateur peut suspendre un véhicule."
+
+msgid "The seat layout must contain at least one seat."
+msgstr "Le plan doit contenir au moins un siège."
+
+msgid "Seat labels must be unique within a vehicle."
+msgstr "Les numéros de siège doivent être uniques dans un véhicule."
+
+msgid "This vehicle is not suspended."
+msgstr "Ce véhicule n'est pas suspendu."
+
+msgid "Base and quote currencies must differ."
+msgstr "Les deux devises doivent être différentes."
+
+msgid "Must be positive."
+msgstr "Doit être positif."
+
+msgid "ISO 4217 code"
+msgstr "code ISO 4217"
+
+msgid "currency"
+msgstr "devise"
+
+msgid "currencies"
+msgstr "devises"
+
+msgid "ISO 3166-1 alpha-2"
+msgstr "ISO 3166-1 alpha-2"
+
+msgid "phone calling code"
+msgstr "indicatif téléphonique"
+
+msgid "country"
+msgstr "pays"
+
+msgid "countries"
+msgstr "pays"
+
+msgid "city"
+msgstr "ville"
+
+msgid "cities"
+msgstr "villes"
+
+msgid "Minor units; 0 for RWF/UGX, 2 for USD/KES/CDF."
+msgstr "Décimales ; 0 pour RWF/UGX, 2 pour USD/KES/CDF."
+
+msgid "English"
+msgstr "English"
+
+msgid "Français"
+msgstr "Français"
+
+msgid "Only active countries are open for booking."
+msgstr "Seuls les pays actifs sont ouverts à la réservation."
+
+msgid "Mobile Money networks offered here, e.g. [\"MPESA\", \"AIRTEL_MONEY\"]."
+msgstr "Réseaux Mobile Money proposés ici, ex. [\"MPESA\", \"AIRTEL_MONEY\"]."
+
+msgid ""
+"VAT % on the platform commission (informational until tax rules are set)."
+msgstr ""
+"TVA % sur la commission de la plateforme (indicatif tant que les règles "
+"fiscales ne sont pas définies)."
+
+msgid "Booking confirmed"
+msgstr "Réservation confirmée"
+
+msgid "Booking cancelled"
+msgstr "Réservation annulée"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "SMS"
+msgstr "SMS"
+
+msgid "WhatsApp"
+msgstr "WhatsApp"
+
+msgid "Push"
+msgstr "Push"
+
+msgid "Pending"
+msgstr "En attente"
+
+msgid "Sent"
+msgstr "Envoyé"
+
+msgid "Failed"
+msgstr "Échoué"
+
+msgid "You do not have an operator profile yet."
+msgstr "Vous n'avez pas encore de profil transporteur."
+
+msgid "Mobile Money number"
+msgstr "Numéro Mobile Money"
+
+msgid "Company"
+msgstr "Entreprise"
+
+msgid "Individual"
+msgstr "Particulier"
+
+msgid "Draft"
+msgstr "Brouillon"
+
+msgid "Pending review"
+msgstr "En attente de vérification"
+
+msgid "Approved"
+msgstr "Approuvé"
+
+msgid "Rejected"
+msgstr "Rejeté"
+
+msgid "Suspended"
+msgstr "Suspendu"
+
+msgid "National ID"
+msgstr "Carte d'identité"
+
+msgid "Business registration"
+msgstr "Registre de commerce"
+
+msgid "Transport licence"
+msgstr "Licence de transport"
+
+msgid "Insurance"
+msgstr "Assurance"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Revoked"
+msgstr "Révoqué"
+
+msgid "This user already has an operator profile."
+msgstr "Cet utilisateur a déjà un profil transporteur."
+
+msgid "Profile can only be edited while in draft or after rejection."
+msgstr "Le profil ne peut être modifié qu'en brouillon ou après un rejet."
+
+msgid "Only a draft or rejected profile can be submitted."
+msgstr "Seul un profil en brouillon ou rejeté peut être soumis."
+
+msgid "Upload at least one identification document before submitting."
+msgstr "Téléversez au moins une pièce d'identité avant de soumettre."
+
+msgid "Add a payout account before submitting."
+msgstr "Ajoutez un compte de versement avant de soumettre."
+
+msgid "Only a pending operator can be approved."
+msgstr "Seul un transporteur en attente peut être approuvé."
+
+msgid "Only a pending operator can be rejected."
+msgstr "Seul un transporteur en attente peut être rejeté."
+
+msgid "A rejection reason is required."
+msgstr "Un motif de rejet est requis."
+
+msgid "Only an approved operator can be suspended."
+msgstr "Seul un transporteur approuvé peut être suspendu."
+
+msgid "Only a suspended operator can be reactivated."
+msgstr "Seul un transporteur suspendu peut être réactivé."
+
+msgid "No user with this phone number. Ask them to register first."
+msgstr "Aucun utilisateur avec ce numéro. Demandez-lui de s'inscrire d'abord."
+
+msgid "You cannot add yourself as an agent."
+msgstr "Vous ne pouvez pas vous ajouter comme agent."
+
+msgid "This agent is already active."
+msgstr "Cet agent est déjà actif."
+
+msgid "This agent does not belong to your operator."
+msgstr "Cet agent n'appartient pas à votre entreprise."
+
+msgid "A note is required when rejecting a document."
+msgstr "Une note est requise pour rejeter un document."
+
+#, python-format
+msgid "%(provider)s is not available in %(name)s. Choose one of: %(value4)s."
+msgstr ""
+"%(provider)s n'est pas disponible en/au %(name)s. Choisissez parmi : "
+"%(value4)s."
+
+#, python-format
+msgid "The Mobile Money number must be a %(name)s number (%(calling_code)s…)."
+msgstr ""
+"Le numéro Mobile Money doit être un numéro du pays %(name)s "
+"(%(calling_code)s…)."
+
+msgid "Only a failed payout can be retried."
+msgstr "Seul un versement échoué peut être relancé."
+
+#, python-format
+msgid "Must be one of %(value1)s."
+msgstr "Doit être l'une des valeurs suivantes : %(value1)s."
+
+msgid "Initiated"
+msgstr "Initié"
+
+msgid "Success"
+msgstr "Réussi"
+
+msgid "Processing"
+msgstr "En cours"
+
+msgid "Not sent before this time (null = immediately)."
+msgstr "Pas envoyé avant cette heure (vide = immédiatement)."
+
+msgid "Clawback"
+msgstr "Reprise"
+
+msgid "Recovery"
+msgstr "Recouvrement"
+
+#, python-format
+msgid ""
+"%(network)s with number %(msisdn)s can't be used for this trip. Options: "
+"%(offered)s."
+msgstr ""
+"%(network)s avec le numéro %(msisdn)s ne peut pas être utilisé pour ce "
+"voyage. Options : %(offered)s."
+
+msgid "This booking is not awaiting payment."
+msgstr "Cette réservation n'attend pas de paiement."
+
+msgid "The seat hold has expired. Please book again."
+msgstr ""
+"La réservation temporaire du siège a expiré. Veuillez réserver à nouveau."
+
+msgid "This booking is already paid."
+msgstr "Cette réservation est déjà payée."
+
+msgid "Could not initiate the payment. Please try again."
+msgstr "Impossible de lancer le paiement. Veuillez réessayer."
+
+msgid "trip is required."
+msgstr "Le voyage est requis."
+
+msgid "Global default"
+msgstr "Défaut global"
+
+msgid "By country"
+msgstr "Par pays"
+
+msgid "By vehicle type"
+msgstr "Par type de véhicule"
+
+msgid "By operator"
+msgstr "Par transporteur"
+
+msgid "By route"
+msgstr "Par itinéraire"
+
+msgid "0–100"
+msgstr "0–100"
+
+msgid ""
+"A global rule must not target a country, operator, vehicle type or route."
+msgstr ""
+"Une règle globale ne doit cibler ni pays, ni transporteur, ni type de "
+"véhicule, ni itinéraire."
+
+#, python-format
+msgid "A %(scope_type)s rule requires a %(expected)s."
+msgstr "Une règle %(scope_type)s nécessite : %(expected)s."
+
+#, python-format
+msgid "A %(scope_type)s rule must only set %(expected)s."
+msgstr "Une règle %(scope_type)s ne doit définir que : %(expected)s."
+
+msgid "An active commission rule already exists for this scope."
+msgstr "Une règle de commission active existe déjà pour ce périmètre."
+
+msgid "Percentage must be between 0 and 100."
+msgstr "Le pourcentage doit être compris entre 0 et 100."
+
+msgid "A global rule must not set any target."
+msgstr "Une règle globale ne doit définir aucune cible."
+
+#, python-format
+msgid "A %(scope_type)s rule requires a %(field)s."
+msgstr "Une règle %(scope_type)s nécessite : %(field)s."
+
+#, python-format
+msgid "A %(scope_type)s rule must only set %(field)s."
+msgstr "Une règle %(scope_type)s ne doit définir que : %(field)s."
+
+msgid "Must be 1-5."
+msgstr "Doit être entre 1 et 5."
+
+msgid "You can only review your own booking."
+msgstr "Vous ne pouvez noter que votre propre réservation."
+
+msgid "Only a confirmed booking can be reviewed."
+msgstr "Seule une réservation confirmée peut être notée."
+
+msgid "You can review a trip only after it has departed."
+msgstr "Vous ne pouvez noter un voyage qu'après son départ."
+
+msgid "You have already reviewed this trip."
+msgstr "Vous avez déjà noté ce voyage."
+
+msgid "At least one tier is required."
+msgstr "Au moins un palier est requis."
+
+msgid "Each tier needs a different min_hours_before."
+msgstr "Chaque palier doit avoir un nombre d'heures différent."
+
+msgid "Cancelling later can't refund more than cancelling earlier."
+msgstr ""
+"Annuler plus tard ne peut pas rembourser davantage qu'annuler plus tôt."
+
+msgid "booking is required."
+msgstr "La réservation est requise."
+
+msgid "Only a failed refund can be retried."
+msgstr "Seul un remboursement échoué peut être relancé."
+
+msgid "Cancellation"
+msgstr "Annulation"
+
+msgid "Unfulfilled payment"
+msgstr "Paiement non honoré"
+
+msgid "The payment being returned (always set for unfulfilled payments)."
+msgstr ""
+"Le paiement remboursé (toujours renseigné pour les paiements non honorés)."
+
+msgid "Only a confirmed booking can be refunded."
+msgstr "Seule une réservation confirmée peut être remboursée."
+
+msgid "A refund already exists for this booking."
+msgstr "Un remboursement existe déjà pour cette réservation."
+
+msgid "Origin and destination must be different."
+msgstr "Le départ et la destination doivent être différents."
+
+msgid "Optional label; auto-derived if empty."
+msgstr "Libellé facultatif ; généré automatiquement s'il est vide."
+
+msgid "You already have a route for this origin and destination."
+msgstr "Vous avez déjà un itinéraire pour ce départ et cette destination."
+
+msgid "origin, destination and date are required."
+msgstr "Le départ, la destination et la date sont requis."
+
+msgid "passengers must be at least 1."
+msgstr "Il faut au moins 1 passager."
+
+msgid "date must be in YYYY-MM-DD format."
+msgstr "La date doit être au format AAAA-MM-JJ."
+
+msgid "passengers must be an integer."
+msgstr "Le nombre de passagers doit être un entier."
+
+#, python-format
+msgid "sort must be one of %(value1)s."
+msgstr "Le tri doit être l'un de : %(value1)s."
+
+msgid "Use HH:MM."
+msgstr "Utilisez HH:MM."
+
+msgid "Must be a number."
+msgstr "Doit être un nombre."
+
+#, python-format
+msgid "Must be between %(low)s and %(high)s."
+msgstr "Doit être compris entre %(low)s et %(high)s."
+
+#, python-format
+msgid "%(oid)s is not a valid UUID."
+msgstr "%(oid)s n'est pas un UUID valide."
+
+msgid "You cannot view this manifest."
+msgstr "Vous ne pouvez pas voir cette liste de passagers."
+
+msgid "Valid"
+msgstr "Valide"
+
+msgid "Used / boarded"
+msgstr "Utilisé / embarqué"
+
+msgid "No-show"
+msgstr "Non embarqué"
+
+msgid "You are not allowed to check in this ticket."
+msgstr "Vous n'êtes pas autorisé à valider ce billet."
+
+msgid "Ticket not found."
+msgstr "Billet introuvable."
+
+msgid "This ticket has already been used."
+msgstr "Ce billet a déjà été utilisé."
+
+msgid "This ticket has been cancelled."
+msgstr "Ce billet a été annulé."
+
+msgid "The booking for this ticket is not confirmed."
+msgstr "La réservation de ce billet n'est pas confirmée."
+
+msgid "This trip has been cancelled."
+msgstr "Ce voyage a été annulé."
+
+msgid "Use YYYY-MM-DD."
+msgstr "Utilisez AAAA-MM-JJ."
+
+msgid "A reason is required."
+msgstr "Un motif est requis."
+
+#, python-format
+msgid "Unknown currency %(code)s."
+msgstr "Devise inconnue : %(code)s."
+
+msgid "Published"
+msgstr "Publié"
+
+msgid "Completed"
+msgstr "Terminé"
+
+msgid "Route does not belong to your operator."
+msgstr "Cet itinéraire n'appartient pas à votre entreprise."
+
+msgid "Vehicle does not belong to your operator."
+msgstr "Ce véhicule n'appartient pas à votre entreprise."
+
+msgid "Departure must be in the future."
+msgstr "Le départ doit être dans le futur."
+
+msgid "Arrival must be after departure."
+msgstr "L'arrivée doit être après le départ."
+
+msgid "Only a draft trip can be edited."
+msgstr "Seul un voyage en brouillon peut être modifié."
+
+msgid "Only a draft trip can be published."
+msgstr "Seul un voyage en brouillon peut être publié."
+
+msgid "Your operator account is not approved to publish trips."
+msgstr ""
+"Votre compte transporteur n'est pas approuvé pour publier des voyages."
+
+msgid "The vehicle must be active to publish."
+msgstr "Le véhicule doit être actif pour publier."
+
+msgid "The vehicle must be verified by EASYTRIP before publishing."
+msgstr "Le véhicule doit être vérifié par EASYTRIP avant la publication."
+
+msgid "The route is not active."
+msgstr "L'itinéraire n'est pas actif."
+
+msgid "The vehicle has no capacity configured."
+msgstr "Aucune capacité n'est configurée pour ce véhicule."
+
+msgid "Drivers can only be assigned to draft or published trips."
+msgstr ""
+"Les chauffeurs ne peuvent être assignés qu'aux voyages en brouillon ou "
+"publiés."
+
+msgid "Only a published trip can be unpublished."
+msgstr "Seul un voyage publié peut être dépublié."
+
+msgid "Cannot unpublish a trip that already has bookings."
+msgstr "Impossible de dépublier un voyage qui a déjà des réservations."
+
+msgid "This trip is already closed."
+msgstr "Ce voyage est déjà clôturé."
+
+msgid "Only a published trip can be completed."
+msgstr "Seul un voyage publié peut être terminé."
+
+msgid "Driver does not belong to your operator."
+msgstr "Ce chauffeur n'appartient pas à votre entreprise."
+
+msgid "This driver is inactive."
+msgstr "Ce chauffeur est inactif."

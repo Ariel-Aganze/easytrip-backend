@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 from apps.fleet.models import Vehicle
@@ -12,14 +13,14 @@ from .models import Trip
 
 def _check_ownership(*, operator, route, vehicle, driver=None) -> None:
     if route.operator_id != operator.id:
-        raise ApplicationError("Route does not belong to your operator.")
+        raise ApplicationError(_("Route does not belong to your operator."))
     if vehicle.operator_id != operator.id:
-        raise ApplicationError("Vehicle does not belong to your operator.")
+        raise ApplicationError(_("Vehicle does not belong to your operator."))
     if driver is not None:
         if driver.operator_id != operator.id:
-            raise ApplicationError("Driver does not belong to your operator.")
+            raise ApplicationError(_("Driver does not belong to your operator."))
         if driver.status != driver.Status.ACTIVE:
-            raise ApplicationError("This driver is inactive.")
+            raise ApplicationError(_("This driver is inactive."))
 
 
 @transaction.atomic
@@ -36,9 +37,9 @@ def create_trip(
 ) -> Trip:
     _check_ownership(operator=operator, route=route, vehicle=vehicle, driver=driver)
     if departure_datetime <= timezone.now():
-        raise ApplicationError("Departure must be in the future.")
+        raise ApplicationError(_("Departure must be in the future."))
     if arrival_datetime and arrival_datetime <= departure_datetime:
-        raise ApplicationError("Arrival must be after departure.")
+        raise ApplicationError(_("Arrival must be after departure."))
     return Trip.objects.create(
         operator=operator,
         route=route,
@@ -56,7 +57,7 @@ def create_trip(
 @transaction.atomic
 def update_trip(*, trip: Trip, **fields) -> Trip:
     if trip.status != Trip.Status.DRAFT:
-        raise ApplicationError("Only a draft trip can be edited.")
+        raise ApplicationError(_("Only a draft trip can be edited."))
     route = fields.get("route", trip.route)
     vehicle = fields.get("vehicle", trip.vehicle)
     driver = fields.get("driver", trip.driver)
@@ -71,20 +72,20 @@ def update_trip(*, trip: Trip, **fields) -> Trip:
 @transaction.atomic
 def publish_trip(*, trip: Trip) -> Trip:
     if trip.status != Trip.Status.DRAFT:
-        raise ApplicationError("Only a draft trip can be published.")
+        raise ApplicationError(_("Only a draft trip can be published."))
     if not trip.operator.can_sell:
-        raise ApplicationError("Your operator account is not approved to publish trips.")
+        raise ApplicationError(_("Your operator account is not approved to publish trips."))
     if trip.vehicle.status != Vehicle.Status.ACTIVE:
-        raise ApplicationError("The vehicle must be active to publish.")
+        raise ApplicationError(_("The vehicle must be active to publish."))
     if settings.REQUIRE_VEHICLE_VERIFICATION and not trip.vehicle.is_verified:
-        raise ApplicationError("The vehicle must be verified by EASYTRIP before publishing.")
+        raise ApplicationError(_("The vehicle must be verified by EASYTRIP before publishing."))
     if not trip.route.is_active:
-        raise ApplicationError("The route is not active.")
+        raise ApplicationError(_("The route is not active."))
     if trip.departure_datetime <= timezone.now():
-        raise ApplicationError("Departure must be in the future.")
+        raise ApplicationError(_("Departure must be in the future."))
     trip.total_seats = trip.vehicle.capacity
     if trip.total_seats <= 0:
-        raise ApplicationError("The vehicle has no capacity configured.")
+        raise ApplicationError(_("The vehicle has no capacity configured."))
     trip.status = Trip.Status.PUBLISHED
     trip.published_at = timezone.now()
     trip.save(update_fields=["total_seats", "status", "published_at", "updated_at"])
@@ -96,7 +97,7 @@ def assign_driver(*, trip: Trip, driver) -> Trip:
     """Assign/replace the driver on a draft or published trip (drivers change
     last-minute, unlike route/vehicle which are frozen once published)."""
     if trip.status not in (Trip.Status.DRAFT, Trip.Status.PUBLISHED):
-        raise ApplicationError("Drivers can only be assigned to draft or published trips.")
+        raise ApplicationError(_("Drivers can only be assigned to draft or published trips."))
     _check_ownership(operator=trip.operator, route=trip.route, vehicle=trip.vehicle, driver=driver)
     trip.driver = driver
     trip.save(update_fields=["driver", "updated_at"])
@@ -106,9 +107,9 @@ def assign_driver(*, trip: Trip, driver) -> Trip:
 @transaction.atomic
 def unpublish_trip(*, trip: Trip) -> Trip:
     if trip.status != Trip.Status.PUBLISHED:
-        raise ApplicationError("Only a published trip can be unpublished.")
+        raise ApplicationError(_("Only a published trip can be unpublished."))
     if trip.seats_booked > 0:
-        raise ApplicationError("Cannot unpublish a trip that already has bookings.")
+        raise ApplicationError(_("Cannot unpublish a trip that already has bookings."))
     trip.status = Trip.Status.DRAFT
     trip.published_at = None
     trip.save(update_fields=["status", "published_at", "updated_at"])
@@ -127,7 +128,7 @@ def cancel_trip(*, trip: Trip, reason: str = "Trip cancelled by the operator", a
 
     trip = Trip.objects.select_for_update().get(pk=trip.pk)
     if trip.status in (Trip.Status.CANCELLED, Trip.Status.COMPLETED):
-        raise ApplicationError("This trip is already closed.")
+        raise ApplicationError(_("This trip is already closed."))
     trip.status = Trip.Status.CANCELLED
     trip.save(update_fields=["status", "updated_at"])
 
@@ -147,7 +148,7 @@ def complete_trip(*, trip: Trip) -> Trip:
     from apps.ticketing.services import mark_no_shows
 
     if trip.status != Trip.Status.PUBLISHED:
-        raise ApplicationError("Only a published trip can be completed.")
+        raise ApplicationError(_("Only a published trip can be completed."))
     trip.status = Trip.Status.COMPLETED
     trip.save(update_fields=["status", "updated_at"])
     mark_no_shows(trip=trip)

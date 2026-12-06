@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 
@@ -37,9 +38,9 @@ def create_vehicle(
 def update_vehicle(*, vehicle: Vehicle, **fields) -> Vehicle:
     new_status = fields.get("status", vehicle.status)
     if vehicle.status == Vehicle.Status.SUSPENDED and new_status != Vehicle.Status.SUSPENDED:
-        raise ApplicationError("This vehicle was suspended by an administrator.")
+        raise ApplicationError(_("This vehicle was suspended by an administrator."))
     if new_status == Vehicle.Status.SUSPENDED and vehicle.status != Vehicle.Status.SUSPENDED:
-        raise ApplicationError("Only an administrator can suspend a vehicle.")
+        raise ApplicationError(_("Only an administrator can suspend a vehicle."))
     for key, value in fields.items():
         setattr(vehicle, key, value)
     vehicle.save()
@@ -55,9 +56,9 @@ def configure_seats(*, vehicle: Vehicle, layout: list[list[str | None]]):
     """
     labels = [str(cell) for row in layout for cell in row if cell]
     if not labels:
-        raise ApplicationError("The seat layout must contain at least one seat.")
+        raise ApplicationError(_("The seat layout must contain at least one seat."))
     if len(labels) != len(set(labels)):
-        raise ApplicationError("Seat labels must be unique within a vehicle.")
+        raise ApplicationError(_("Seat labels must be unique within a vehicle."))
 
     vehicle.seats.all().delete()
     seats = [
@@ -91,7 +92,7 @@ def admin_suspend_vehicle(*, vehicle: Vehicle) -> Vehicle:
 @transaction.atomic
 def admin_reinstate_vehicle(*, vehicle: Vehicle) -> Vehicle:
     if vehicle.status != Vehicle.Status.SUSPENDED:
-        raise ApplicationError("This vehicle is not suspended.")
+        raise ApplicationError(_("This vehicle is not suspended."))
     vehicle.status = Vehicle.Status.ACTIVE
     vehicle.save(update_fields=["status", "updated_at"])
     return vehicle

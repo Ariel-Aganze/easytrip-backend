@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -61,7 +62,7 @@ class CommissionRuleViewSet(ModelViewSet):
     def preview(self, request):
         trip_id = request.query_params.get("trip")
         if not trip_id:
-            raise ValidationError("trip is required.")
+            raise ValidationError(_("trip is required."))
         trip = get_object_or_404(
             Trip.objects.select_related("operator", "route", "vehicle", "currency"), pk=trip_id
         )

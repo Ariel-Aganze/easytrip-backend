@@ -56,6 +56,8 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Accept-Language (en / fr) picks the language of API messages
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -101,6 +103,7 @@ LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("fr", "Français")]
 TIME_ZONE = "UTC"  # store UTC; localise per country at the edges
 USE_I18N = True
+LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_TZ = True
 
 # --- Static files -----------------------------------------------------------
@@ -153,6 +156,29 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Regional transport booking and payment platform.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Name each choice set explicitly, so generated clients get readable types
+    # (otherwise many models' "status" fields collide as Status1a2Enum, ...).
+    "ENUM_NAME_OVERRIDES": {
+        "UserRoleEnum": "apps.accounts.models.User.Role",
+        "PublicRoleEnum": [("CUSTOMER", "Customer"), ("OPERATOR", "Operator")],
+        "StaffRoleEnum": [("AGENT", "Agent"), ("ADMIN", "Administrator")],
+        "LanguageEnum": "apps.geo.models.Country.Language",
+        "MobileMoneyNetworkEnum": "apps.payments.models.Network",
+        "BookingStatusEnum": "apps.bookings.models.Booking.Status",
+        "PaymentStatusEnum": "apps.payments.models.Payment.Status",
+        "PayoutStatusEnum": "apps.payments.models.Payout.Status",
+        "LedgerEntryKindEnum": "apps.payments.models.OperatorLedgerEntry.Kind",
+        "RefundStatusEnum": "apps.refunds.models.Refund.Status",
+        "RefundKindEnum": "apps.refunds.models.Refund.Kind",
+        "TicketStatusEnum": "apps.ticketing.models.Ticket.Status",
+        "TripStatusEnum": "apps.trips.models.Trip.Status",
+        "VehicleStatusEnum": "apps.fleet.models.Vehicle.Status",
+        "DriverStatusEnum": "apps.fleet.models.Driver.Status",
+        "OperatorStatusEnum": "apps.operators.models.Operator.Status",
+        "DocumentStatusEnum": "apps.operators.models.OperatorDocument.Status",
+        "AgentMembershipStatusEnum": "apps.operators.models.AgentMembership.Status",
+        "NotificationStatusEnum": "apps.notifications.models.Notification.Status",
+    },
 }
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")

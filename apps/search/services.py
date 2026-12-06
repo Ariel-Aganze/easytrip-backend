@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, time
 from decimal import Decimal
 
+from apps.geo.timezones import local_iso, local_time
 from apps.trips.selectors import search_trips as base_search
 
 CHEAPEST = "CHEAPEST"
@@ -50,10 +51,12 @@ def _apply_filters(qs, f: Filters):
         qs = qs.filter(vehicle__vehicle_type__code__in=f.vehicle_types)
     if f.operator_ids:
         qs = qs.filter(operator_id__in=f.operator_ids)
+    if f.depart_after is not None or f.depart_before is not None:
+        qs = qs.annotate(local_departure_time=local_time())  # origin city's clock
     if f.depart_after is not None:
-        qs = qs.filter(departure_datetime__time__gte=f.depart_after)
+        qs = qs.filter(local_departure_time__gte=f.depart_after)
     if f.depart_before is not None:
-        qs = qs.filter(departure_datetime__time__lte=f.depart_before)
+        qs = qs.filter(local_departure_time__lte=f.depart_before)
     if f.min_price is not None:
         qs = qs.filter(price__gte=f.min_price)
     if f.max_price is not None:
@@ -131,6 +134,9 @@ def _serialize(entry: dict) -> dict:
         "destination": trip.route.destination.name,
         "departure_datetime": trip.departure_datetime.isoformat(),
         "arrival_datetime": trip.arrival_datetime.isoformat() if trip.arrival_datetime else None,
+        "timezone": trip.route.origin.timezone,
+        "departure_local": local_iso(trip.departure_datetime, trip.route.origin.timezone),
+        "arrival_local": local_iso(trip.arrival_datetime, trip.route.origin.timezone),
         "duration_minutes": None if entry["duration"] >= _UNKNOWN else entry["duration"],
         "price": str(trip.price),
         "currency": trip.currency.code,

@@ -4,6 +4,7 @@ payouts, réconciliation)."""
 from __future__ import annotations
 
 from django.db.models import Q
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -24,7 +25,7 @@ from .operator_serializers import OperatorPayoutSerializer
 def _choice(params, key, choices):
     value = params.get(key)
     if value and value not in choices:
-        raise ValidationError({key: f"Must be one of {list(choices)}."})
+        raise ValidationError({key: _("Must be one of %(value1)s.") % {"value1": list(choices)}})
     return value
 
 
@@ -124,7 +125,7 @@ class AdminPayoutRetryView(APIView):
     def post(self, request, pk):
         payout = get_object_or_404(Payout, pk=pk)
         if payout.status != Payout.Status.FAILED:
-            raise ApplicationError("Only a failed payout can be retried.")
+            raise ApplicationError(_("Only a failed payout can be retried."))
         payout = services.initiate_payout(booking=payout.booking)
         audit(
             action="payout.retry",

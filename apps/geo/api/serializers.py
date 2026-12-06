@@ -30,4 +30,4 @@ class CitySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = City
-        fields = ["id", "name", "country", "latitude", "longitude"]
+        fields = ["id", "name", "country", "timezone", "latitude", "longitude"]

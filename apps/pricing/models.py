@@ -111,12 +111,18 @@ class CommissionRule(BaseModel):
         if self.scope_type == self.Scope.GLOBAL:
             if any(targets.values()):
                 raise ValidationError(
-                    "A global rule must not target a country, operator, vehicle type or route."
+                    _("A global rule must not target a country, operator, vehicle type or route.")
                 )
             return
         expected = SCOPE_FIELD[self.scope_type]
         if targets[expected] is None:
-            raise ValidationError(f"A {self.scope_type} rule requires a {expected}.")
+            raise ValidationError(
+                _("A %(scope_type)s rule requires a %(expected)s.")
+                % {"scope_type": self.scope_type, "expected": expected}
+            )
         for name, value in targets.items():
             if name != expected and value is not None:
-                raise ValidationError(f"A {self.scope_type} rule must only set {expected}.")
+                raise ValidationError(
+                    _("A %(scope_type)s rule must only set %(expected)s.")
+                    % {"scope_type": self.scope_type, "expected": expected}
+                )

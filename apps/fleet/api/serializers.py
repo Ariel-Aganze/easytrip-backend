@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from ..models import Driver, Seat, Vehicle, VehicleType
@@ -54,7 +55,7 @@ class SeatLayoutSerializer(serializers.Serializer):
 
     def validate_layout(self, value):
         if not value:
-            raise serializers.ValidationError("Layout cannot be empty.")
+            raise serializers.ValidationError(_("Layout cannot be empty."))
         return value
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import mixins, serializers, viewsets
 
 from apps.audit.services import audit
@@ -21,9 +22,9 @@ class ExchangeRateSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         if attrs["base"] == attrs["quote"]:
-            raise serializers.ValidationError("Base and quote currencies must differ.")
+            raise serializers.ValidationError(_("Base and quote currencies must differ."))
         if attrs["rate"] <= 0:
-            raise serializers.ValidationError({"rate": "Must be positive."})
+            raise serializers.ValidationError({"rate": _("Must be positive.")})
         attrs.setdefault("effective_at", timezone.now())
         return attrs
 

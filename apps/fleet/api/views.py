@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
@@ -11,7 +12,7 @@ from apps.common.permissions import IsOperator
 from apps.operators.selectors import get_operator_for_user
 
 from .. import services
-from ..models import Driver, VehicleType
+from ..models import Driver, Vehicle, VehicleType
 from ..selectors import vehicles_for_user
 from .serializers import (
     DriverSerializer,
@@ -23,6 +24,7 @@ from .serializers import (
 
 
 class VehicleTypeViewSet(ReadOnlyModelViewSet):
+    lookup_field = "code"  # natural key (primary key is the code)
     permission_classes = [AllowAny]
     serializer_class = VehicleTypeSerializer
     pagination_class = None
@@ -32,12 +34,13 @@ class VehicleTypeViewSet(ReadOnlyModelViewSet):
 
 
 class VehicleViewSet(ModelViewSet):
+    queryset = Vehicle.objects.none()  # schema hint; get_queryset() scopes per user
     serializer_class = VehicleSerializer
 
     def _operator(self):
         operator = get_operator_for_user(self.request.user)
         if operator is None:
-            raise NotFound("You do not have an operator profile.")
+            raise NotFound(_("You do not have an operator profile."))
         return operator
 
     def get_queryset(self):
@@ -67,13 +70,15 @@ class VehicleViewSet(ModelViewSet):
 class DriverViewSet(ModelViewSet):
     """CRUD /fleet/drivers/ for the operator's own drivers (?status=ACTIVE)."""
 
+    queryset = Driver.objects.none()  # schema hint; get_queryset() scopes per user
+
     permission_classes = [IsOperator]
     serializer_class = DriverSerializer
 
     def _operator(self):
         operator = get_operator_for_user(self.request.user)
         if operator is None:
-            raise NotFound("You do not have an operator profile.")
+            raise NotFound(_("You do not have an operator profile."))
         return operator
 
     def get_queryset(self):
@@ -86,13 +91,14 @@ class DriverViewSet(ModelViewSet):
         operator = self._operator()
         license_number = serializer.validated_data["license_number"]
         if Driver.objects.filter(operator=operator, license_number=license_number).exists():
-            raise ApplicationError("A driver with this licence number already exists.")
+            raise ApplicationError(_("A driver with this licence number already exists."))
         serializer.save(operator=operator)
 
     def perform_destroy(self, instance):
         if instance.trips.filter(status__in=["DRAFT", "PUBLISHED"]).exists():
             raise ApplicationError(
-                "This driver is assigned to upcoming trips. Reassign them or mark the "
-                "driver inactive instead."
+                _(
+                    "This driver is assigned to upcoming trips. Reassign them or mark the driver inactive instead."
+                )
             )
         instance.delete()

@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import permissions, serializers
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -49,7 +50,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(_("A user with this email already exists."))
         return value or None
 
 
@@ -88,7 +89,7 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         user = request.user
         if not user.check_password(serializer.validated_data["current_password"]):
-            raise ApplicationError("Your current password is incorrect.")
+            raise ApplicationError(_("Your current password is incorrect."))
         new = serializer.validated_data["new_password"]
         _check_password_strength(new, user)
         user.set_password(new)
@@ -176,7 +177,7 @@ class PasswordResetConfirmView(APIView):
         phone = data["phone_number"].strip()
         user = User.objects.filter(phone_number=phone, is_active=True).first()
         if user is None:
-            raise ApplicationError("This code has expired. Request a new one.")
+            raise ApplicationError(_("This code has expired. Request a new one."))
         _check_password_strength(data["new_password"], user)
         otp.check_code(purpose=otp.RESET_PASSWORD, phone=phone, code=data["code"])
         user.set_password(data["new_password"])

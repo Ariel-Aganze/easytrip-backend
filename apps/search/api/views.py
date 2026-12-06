@@ -5,7 +5,8 @@ from datetime import time
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -33,8 +34,8 @@ class TripSearchView(APIView):
             ),
             OpenApiParameter("vehicle_type", str, description="Codes, comma-separated (BUS,VAN)"),
             OpenApiParameter("operator", str, description="Operator UUIDs, comma-separated"),
-            OpenApiParameter("depart_after", str, description="HH:MM (UTC)"),
-            OpenApiParameter("depart_before", str, description="HH:MM (UTC)"),
+            OpenApiParameter("depart_after", str, description="HH:MM, departure city local time"),
+            OpenApiParameter("depart_before", str, description="HH:MM, departure city local time"),
             OpenApiParameter("min_price", str),
             OpenApiParameter("max_price", str),
             OpenApiParameter("amenities", str, description="All required, comma-separated"),
@@ -44,6 +45,7 @@ class TripSearchView(APIView):
             ),
         ]
     )
+    @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
         params = request.query_params
         origin, destination, date_str = (
@@ -52,21 +54,23 @@ class TripSearchView(APIView):
             params.get("date"),
         )
         if not (origin and destination and date_str):
-            raise ValidationError("origin, destination and date are required.")
+            raise ValidationError(_("origin, destination and date are required."))
         try:
             day = date_cls.fromisoformat(date_str)
         except ValueError:
-            raise ValidationError("date must be in YYYY-MM-DD format.") from None
+            raise ValidationError(_("date must be in YYYY-MM-DD format.")) from None
         try:
             passengers = int(params.get("passengers", "1"))
         except ValueError:
-            raise ValidationError("passengers must be an integer.") from None
+            raise ValidationError(_("passengers must be an integer.")) from None
         if passengers < 1:
-            raise ValidationError("passengers must be at least 1.")
+            raise ValidationError(_("passengers must be at least 1."))
 
         sort = (params.get("sort") or services.RECOMMENDED).upper()
         if sort not in services.SORT_MODES:
-            raise ValidationError(f"sort must be one of {sorted(services.SORT_MODES)}.")
+            raise ValidationError(
+                _("sort must be one of %(value1)s.") % {"value1": sorted(services.SORT_MODES)}
+            )
 
         results = services.search(
             origin_id=origin,
@@ -96,7 +100,7 @@ def _parse_filters(params) -> services.Filters:
         try:
             return time.fromisoformat(raw)
         except ValueError:
-            raise ValidationError({key: "Use HH:MM."}) from None
+            raise ValidationError({key: _("Use HH:MM.")}) from None
 
     def as_decimal(key, low=None, high=None):
         raw = params.get(key)
@@ -105,9 +109,11 @@ def _parse_filters(params) -> services.Filters:
         try:
             value = Decimal(raw)
         except InvalidOperation:
-            raise ValidationError({key: "Must be a number."}) from None
+            raise ValidationError({key: _("Must be a number.")}) from None
         if (low is not None and value < low) or (high is not None and value > high):
-            raise ValidationError({key: f"Must be between {low} and {high}."})
+            raise ValidationError(
+                {key: _("Must be between %(low)s and %(high)s.") % {"low": low, "high": high}}
+            )
         return value
 
     filters = services.Filters(
@@ -124,5 +130,7 @@ def _parse_filters(params) -> services.Filters:
         try:
             UUID(oid)
         except ValueError:
-            raise ValidationError({"operator": f"{oid!r} is not a valid UUID."}) from None
+            raise ValidationError(
+                {"operator": _("%(oid)s is not a valid UUID.") % {"oid": repr(oid)}}
+            ) from None
     return filters

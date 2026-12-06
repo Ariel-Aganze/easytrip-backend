@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView, get_object_or_404
@@ -24,6 +26,7 @@ def _own_bookings(user):
 class RefundRequestView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=RefundRequestSerializer, responses={201: RefundSerializer})
     def post(self, request):
         serializer = RefundRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -39,10 +42,11 @@ class RefundRequestView(APIView):
 class RefundQuoteView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
         booking_id = request.query_params.get("booking")
         if not booking_id:
-            raise ValidationError("booking is required.")
+            raise ValidationError(_("booking is required."))
         booking = get_object_or_404(_own_bookings(request.user), pk=booking_id)
         return Response(services.compute_refund(booking=booking))
 
@@ -80,7 +84,7 @@ class AdminRefundRetryView(APIView):
     def post(self, request, pk):
         refund = get_object_or_404(Refund, pk=pk)
         if refund.status != Refund.Status.FAILED:
-            raise ApplicationError("Only a failed refund can be retried.")
+            raise ApplicationError(_("Only a failed refund can be retried."))
         refund = services.retry_refund(refund=refund)
         audit(action="refund.retry", target=refund, request=request, status=refund.status)
         return Response(RefundAdminSerializer(refund).data)

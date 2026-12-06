@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db.models import Q
+from django.utils.translation import gettext as _
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.generics import ListAPIView, get_object_or_404
 from rest_framework.permissions import IsAuthenticated
@@ -27,7 +28,9 @@ class OperatorBookingListView(ListAPIView):
             qs = qs.filter(trip_id=trip)
         if status := params.get("status"):
             if status not in Booking.Status.values:
-                raise ValidationError({"status": f"Must be one of {Booking.Status.values}."})
+                raise ValidationError(
+                    {"status": _("Must be one of %(values)s.") % {"values": Booking.Status.values}}
+                )
             qs = qs.filter(status=status)
         if q := params.get("q", "").strip():
             qs = qs.filter(
@@ -55,5 +58,5 @@ class TripBookingsView(ListAPIView):
             or is_active_agent_of(user, trip.operator_id)
         )
         if not allowed:
-            raise PermissionDenied("You cannot view this trip's bookings.")
+            raise PermissionDenied(_("You cannot view this trip's bookings."))
         return operator_bookings(trip.operator).filter(trip=trip)

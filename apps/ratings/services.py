@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Avg, Count
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.bookings.models import Booking
 from apps.common.exceptions import ApplicationError
@@ -34,13 +35,13 @@ def create_review(
     comment="",
 ) -> Review:
     if booking.customer_id != customer.id:
-        raise ApplicationError("You can only review your own booking.")
+        raise ApplicationError(_("You can only review your own booking."))
     if booking.status != Booking.Status.CONFIRMED:
-        raise ApplicationError("Only a confirmed booking can be reviewed.")
+        raise ApplicationError(_("Only a confirmed booking can be reviewed."))
     if booking.trip.departure_datetime > timezone.now():
-        raise ApplicationError("You can review a trip only after it has departed.")
+        raise ApplicationError(_("You can review a trip only after it has departed."))
     if Review.objects.filter(booking=booking).exists():
-        raise ApplicationError("You have already reviewed this trip.")
+        raise ApplicationError(_("You have already reviewed this trip."))
     return Review.objects.create(
         booking=booking,
         customer=customer,

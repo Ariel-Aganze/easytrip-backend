@@ -72,6 +72,9 @@ class City(BaseModel):
     name = models.CharField(max_length=128)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    # IANA zone. Trip times are stored in UTC and shown in the departure city's
+    # local time (DRC alone spans two zones: Kinshasa UTC+1, Goma UTC+2).
+    timezone = models.CharField(max_length=64, default="Africa/Lubumbashi")
     is_active = models.BooleanField(default=True)
 
     class Meta:

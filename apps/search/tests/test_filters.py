@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -14,8 +15,10 @@ pytestmark = pytest.mark.django_db
 def three_trips():
     day = (datetime.now(UTC) + timedelta(days=3)).date()
 
+    goma = ZoneInfo("Africa/Lubumbashi")  # filters use the origin city's clock
+
     def at(hour):
-        return datetime(day.year, day.month, day.day, hour, 0, tzinfo=UTC)
+        return datetime(day.year, day.month, day.day, hour, 0, tzinfo=goma)
 
     bus = _trip(_operator("+243990000010", "BusCo", rating=4.5), "12.00", at(7), at(11))
     bus.vehicle.amenities = ["AC", "WIFI"]

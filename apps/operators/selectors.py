@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db.models import QuerySet
+from django.utils.translation import gettext as _
 
 from .models import AgentMembership, Operator
 
@@ -41,5 +42,5 @@ def require_operator(user) -> Operator:
 
     operator = get_operator_for_user(user)
     if operator is None:
-        raise NotFound("You do not have an operator profile.")
+        raise NotFound(_("You do not have an operator profile."))
     return operator

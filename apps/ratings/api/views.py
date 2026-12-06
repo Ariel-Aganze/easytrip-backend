@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -45,6 +46,7 @@ class ReviewDetailView(RetrieveAPIView):
 class OperatorReviewsView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request, operator_id):
         reviews = Review.objects.filter(operator_id=operator_id, is_published=True).select_related(
             "customer"

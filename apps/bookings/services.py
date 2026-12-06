@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 from apps.fleet.models import Vehicle
@@ -45,18 +46,20 @@ def _select_seat_labels(*, trip: Trip, passengers: list[dict], quantity: int) ->
     if wants_specific:
         requested = [p.get("seat_number") for p in passengers]
         if any(not s for s in requested):
-            raise ApplicationError("Each passenger must select a seat for this trip.")
+            raise ApplicationError(_("Each passenger must select a seat for this trip."))
         if len(set(requested)) != len(requested):
-            raise ApplicationError("The same seat was selected more than once.")
+            raise ApplicationError(_("The same seat was selected more than once."))
         for seat in requested:
             if seat not in all_labels:
-                raise ApplicationError(f"Seat {seat} does not exist on this vehicle.")
+                raise ApplicationError(
+                    _("Seat %(seat)s does not exist on this vehicle.") % {"seat": seat}
+                )
             if seat in occupied or is_held(trip.id, seat):
-                raise ApplicationError(f"Seat {seat} is no longer available.")
+                raise ApplicationError(_("Seat %(seat)s is no longer available.") % {"seat": seat})
         return requested
 
     if len(free) < quantity:
-        raise ApplicationError("Not enough seats available for this trip.")
+        raise ApplicationError(_("Not enough seats available for this trip."))
     return free[:quantity]
 
 
@@ -82,20 +85,20 @@ def create_booking(
     display_currency: str | None = None,
 ) -> Booking:
     if trip.status != Trip.Status.PUBLISHED:
-        raise ApplicationError("This trip is not open for booking.")
+        raise ApplicationError(_("This trip is not open for booking."))
     if trip.departure_datetime <= timezone.now():
-        raise ApplicationError("This trip has already departed.")
+        raise ApplicationError(_("This trip has already departed."))
 
     quantity = len(passengers)
     if quantity < 1:
-        raise ApplicationError("At least one passenger is required.")
+        raise ApplicationError(_("At least one passenger is required."))
 
     seat_labels = _select_seat_labels(trip=trip, passengers=passengers, quantity=quantity)
     reference = _next_reference()
 
     acquired, failed = acquire_holds(trip.id, seat_labels, reference, settings.BOOKING_HOLD_SECONDS)
     if failed is not None:
-        raise ApplicationError(f"Seat {failed} is no longer available.")
+        raise ApplicationError(_("Seat %(failed)s is no longer available.") % {"failed": failed})
 
     try:
         quote = quote_trip(trip=trip, quantity=quantity)
@@ -139,7 +142,7 @@ def confirm_booking(*, booking: Booking) -> Booking:
     if booking.status == Booking.Status.CONFIRMED:
         return booking  # idempotent
     if booking.status != Booking.Status.PENDING:
-        raise ApplicationError("Only a pending booking can be confirmed.")
+        raise ApplicationError(_("Only a pending booking can be confirmed."))
 
     trip = Trip.objects.select_for_update().get(pk=booking.trip_id)
     seats = list(booking.passengers.values_list("seat_number", flat=True))
@@ -150,7 +153,9 @@ def confirm_booking(*, booking: Booking) -> Booking:
             )
     except IntegrityError:
         # Fixed: Appended 'from None' to clean up exception trace logs 👇
-        raise ApplicationError("One or more seats were taken before payment completed.") from None
+        raise ApplicationError(
+            _("One or more seats were taken before payment completed.")
+        ) from None
 
     trip.seats_booked = trip.seats_booked + len(seats)
     trip.save(update_fields=["seats_booked", "updated_at"])
@@ -167,7 +172,7 @@ def cancel_booking(*, booking: Booking) -> Booking:
     if booking.status == Booking.Status.CANCELLED:
         return booking
     if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
-        raise ApplicationError("This booking cannot be cancelled.")
+        raise ApplicationError(_("This booking cannot be cancelled."))
 
     seats = list(booking.passengers.values_list("seat_number", flat=True))
     if booking.status == Booking.Status.CONFIRMED:
@@ -192,17 +197,21 @@ def revive_expired_booking(*, booking: Booking) -> Booking:
     taken the seats, put the booking back to PENDING so it can be confirmed;
     otherwise raise, and the caller refunds the customer."""
     if booking.status != Booking.Status.EXPIRED:
-        raise ApplicationError("Only an expired booking can be revived.")
+        raise ApplicationError(_("Only an expired booking can be revived."))
     if booking.trip.status != Trip.Status.PUBLISHED:
-        raise ApplicationError("This trip is no longer open for booking.")
+        raise ApplicationError(_("This trip is no longer open for booking."))
     seats = list(booking.passengers.values_list("seat_number", flat=True))
     occupied = _occupied_labels(booking.trip)
     for seat in seats:
         if seat in occupied:
-            raise ApplicationError(f"Seat {seat} was taken after the hold expired.")
+            raise ApplicationError(
+                _("Seat %(seat)s was taken after the hold expired.") % {"seat": seat}
+            )
         owner = held_by(booking.trip_id, seat)
         if owner and owner != booking.reference:
-            raise ApplicationError(f"Seat {seat} is being booked by someone else.")
+            raise ApplicationError(
+                _("Seat %(seat)s is being booked by someone else.") % {"seat": seat}
+            )
     booking.status = Booking.Status.PENDING
     booking.save(update_fields=["status", "updated_at"])
     return booking

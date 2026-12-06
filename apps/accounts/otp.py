@@ -13,6 +13,7 @@ import logging
 import secrets
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 from apps.common.redis import get_redis
@@ -43,7 +44,7 @@ def _send_sms(phone: str, body: str) -> None:
     result = get_channel("SMS").send(to=phone, subject="", body=body)
     if result.status != "SENT":
         logger.error("OTP SMS to %s failed: %s", phone, result.raw)
-        raise ApplicationError("We couldn't send the code by SMS. Please try again shortly.")
+        raise ApplicationError(_("We couldn't send the code by SMS. Please try again shortly."))
 
 
 def issue_code(*, purpose: str, phone: str, language: str = "en") -> None:
@@ -53,7 +54,8 @@ def issue_code(*, purpose: str, phone: str, language: str = "en") -> None:
     cooldown_key = _key(purpose, phone) + ":cooldown"
     if not r.set(cooldown_key, "1", nx=True, ex=settings.OTP_RESEND_SECONDS):
         raise ApplicationError(
-            f"A code was just sent. Wait {settings.OTP_RESEND_SECONDS} seconds to request another."
+            _("A code was just sent. Wait %(OTP_RESEND_SECONDS)s seconds to request another.")
+            % {"OTP_RESEND_SECONDS": settings.OTP_RESEND_SECONDS}
         )
     code = f"{secrets.randbelow(10**settings.OTP_LENGTH):0{settings.OTP_LENGTH}d}"
     r.set(
@@ -71,14 +73,14 @@ def check_code(*, purpose: str, phone: str, code: str) -> None:
     key = _key(purpose, phone)
     raw = r.get(key)
     if raw is None:
-        raise ApplicationError("This code has expired. Request a new one.")
+        raise ApplicationError(_("This code has expired. Request a new one."))
     state = json.loads(raw)
     if state["attempts"] >= settings.OTP_MAX_ATTEMPTS:
         r.delete(key)
-        raise ApplicationError("Too many wrong attempts. Request a new code.")
+        raise ApplicationError(_("Too many wrong attempts. Request a new code."))
     if not hmac.compare_digest(state["hash"], _hash(code.strip(), phone)):
         state["attempts"] += 1
         ttl = r.ttl(key)
         r.set(key, json.dumps(state), ex=ttl if ttl and ttl > 0 else settings.OTP_TTL_SECONDS)
-        raise ApplicationError("The code is incorrect.")
+        raise ApplicationError(_("The code is incorrect."))
     r.delete(key)  # single use

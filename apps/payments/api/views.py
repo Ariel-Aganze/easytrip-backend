@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.generics import RetrieveAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -22,6 +23,7 @@ class PaymentInitiateView(APIView):
     throttle_classes = [WriteScopedRateThrottle]
     throttle_scope = "payment"
 
+    @extend_schema(request=PaymentInitiateSerializer, responses={201: PaymentSerializer})
     def post(self, request):
         serializer = PaymentInitiateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -51,6 +53,7 @@ class PaymentWebhookView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []  # external caller, no JWT
 
+    @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
     def post(self, request, provider):
         prov = get_provider()
         signature = request.headers.get("X-Signature", "")

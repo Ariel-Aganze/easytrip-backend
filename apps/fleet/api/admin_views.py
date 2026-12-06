@@ -3,6 +3,7 @@ suspension; §23 documents du véhicule)."""
 
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView, get_object_or_404
@@ -44,7 +45,9 @@ class AdminVehicleListView(ListAPIView):
             qs = qs.filter(is_verified=verified == "true")
         if status := params.get("status"):
             if status not in Vehicle.Status.values:
-                raise ValidationError({"status": f"Must be one of {Vehicle.Status.values}."})
+                raise ValidationError(
+                    {"status": _("Must be one of %(values)s.") % {"values": Vehicle.Status.values}}
+                )
             qs = qs.filter(status=status)
         if operator := params.get("operator"):
             qs = qs.filter(operator_id=operator)

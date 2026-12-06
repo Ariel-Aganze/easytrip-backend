@@ -9,6 +9,7 @@ from .serializers import CitySerializer, CountrySerializer, CurrencySerializer
 
 
 class CurrencyViewSet(ReadOnlyModelViewSet):
+    lookup_field = "code"  # natural key (primary key is the code)
     permission_classes = [AllowAny]
     serializer_class = CurrencySerializer
     pagination_class = None  # small fixed list

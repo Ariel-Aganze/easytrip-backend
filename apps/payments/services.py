@@ -10,6 +10,7 @@ from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.bookings.models import Booking
 from apps.bookings.services import confirm_booking, revive_expired_booking
@@ -66,18 +67,19 @@ def _validate_network(booking: Booking, network: str, msisdn: str) -> None:
             return
     offered = ", ".join(f"{n} ({o['calling_code']})" for o in options for n in o["networks"])
     raise ApplicationError(
-        f"{network} with number {msisdn} can't be used for this trip. Options: {offered}."
+        _("%(network)s with number %(msisdn)s can't be used for this trip. Options: %(offered)s.")
+        % {"network": network, "msisdn": msisdn, "offered": offered}
     )
 
 
 def initiate_payment(*, booking: Booking, network: str, msisdn: str) -> Payment:
     _validate_network(booking, network, msisdn)
     if booking.status != Booking.Status.PENDING:
-        raise ApplicationError("This booking is not awaiting payment.")
+        raise ApplicationError(_("This booking is not awaiting payment."))
     if booking.hold_expires_at and booking.hold_expires_at <= timezone.now():
-        raise ApplicationError("The seat hold has expired. Please book again.")
+        raise ApplicationError(_("The seat hold has expired. Please book again."))
     if booking.payments.filter(status=Payment.Status.SUCCESS).exists():
-        raise ApplicationError("This booking is already paid.")
+        raise ApplicationError(_("This booking is already paid."))
 
     payment = Payment.objects.create(
         booking=booking,
@@ -101,7 +103,7 @@ def initiate_payment(*, booking: Booking, network: str, msisdn: str) -> Payment:
         payment.status = Payment.Status.FAILED
         payment.failure_reason = str(exc)[:255]
         payment.save(update_fields=["status", "failure_reason", "updated_at"])
-        raise ApplicationError("Could not initiate the payment. Please try again.") from None
+        raise ApplicationError(_("Could not initiate the payment. Please try again.")) from None
 
     payment.provider_reference = result.provider_reference
     payment.raw = result.raw

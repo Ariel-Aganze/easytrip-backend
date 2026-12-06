@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 
@@ -78,14 +79,20 @@ def _validate_scope(*, scope_type, country, vehicle_type, operator, route) -> No
     }
     if scope_type == CommissionRule.Scope.GLOBAL:
         if any(targets.values()):
-            raise ApplicationError("A global rule must not set any target.")
+            raise ApplicationError(_("A global rule must not set any target."))
         return
     field = SCOPE_FIELD[scope_type]
     if targets[field] is None:
-        raise ApplicationError(f"A {scope_type} rule requires a {field}.")
+        raise ApplicationError(
+            _("A %(scope_type)s rule requires a %(field)s.")
+            % {"scope_type": scope_type, "field": field}
+        )
     for name, value in targets.items():
         if name != field and value is not None:
-            raise ApplicationError(f"A {scope_type} rule must only set {field}.")
+            raise ApplicationError(
+                _("A %(scope_type)s rule must only set %(field)s.")
+                % {"scope_type": scope_type, "field": field}
+            )
 
 
 def _ensure_no_active_duplicate(
@@ -104,7 +111,7 @@ def _ensure_no_active_duplicate(
     if exclude_pk:
         qs = qs.exclude(pk=exclude_pk)
     if qs.exists():
-        raise ApplicationError("An active commission rule already exists for this scope.")
+        raise ApplicationError(_("An active commission rule already exists for this scope."))
 
 
 @transaction.atomic
@@ -127,7 +134,7 @@ def create_commission_rule(
         route=route,
     )
     if not (0 <= percentage <= 100):
-        raise ApplicationError("Percentage must be between 0 and 100.")
+        raise ApplicationError(_("Percentage must be between 0 and 100."))
     if is_active:
         _ensure_no_active_duplicate(
             scope_type=scope_type,
@@ -166,7 +173,7 @@ def update_commission_rule(*, rule: CommissionRule, **fields) -> CommissionRule:
         route=route,
     )
     if not (0 <= percentage <= 100):
-        raise ApplicationError("Percentage must be between 0 and 100.")
+        raise ApplicationError(_("Percentage must be between 0 and 100."))
     if is_active:
         _ensure_no_active_duplicate(
             scope_type=scope_type,

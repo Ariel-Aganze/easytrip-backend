@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date as date_cls
 
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
@@ -13,6 +14,7 @@ from rest_framework.viewsets import ModelViewSet
 from apps.operators.selectors import get_operator_for_user
 
 from .. import services
+from ..models import Trip
 from ..selectors import published_trips, search_trips, trips_for_user
 from .serializers import (
     TripDetailSerializer,
@@ -23,12 +25,13 @@ from .serializers import (
 
 # --- Operator management ----------------------------------------------------
 class TripManagementViewSet(ModelViewSet):
+    queryset = Trip.objects.none()  # schema hint; get_queryset() scopes per user
     serializer_class = TripManagementSerializer
 
     def _operator(self):
         operator = get_operator_for_user(self.request.user)
         if operator is None:
-            raise NotFound("You do not have an operator profile.")
+            raise NotFound(_("You do not have an operator profile."))
         return operator
 
     def get_queryset(self):
@@ -99,19 +102,19 @@ class TripSearchView(ListAPIView):
         destination = params.get("destination")
         date_str = params.get("date")
         if not (origin and destination and date_str):
-            raise ValidationError("origin, destination and date are required.")
+            raise ValidationError(_("origin, destination and date are required."))
         try:
             day = date_cls.fromisoformat(date_str)
         except ValueError:
             # Fixed: appended 'from None' 👇
-            raise ValidationError("date must be in YYYY-MM-DD format.") from None
+            raise ValidationError(_("date must be in YYYY-MM-DD format.")) from None
         try:
             passengers = int(params.get("passengers", "1"))
         except ValueError:
             # Fixed: appended 'from None' 👇
-            raise ValidationError("passengers must be an integer.") from None
+            raise ValidationError(_("passengers must be an integer.")) from None
         if passengers < 1:
-            raise ValidationError("passengers must be at least 1.")
+            raise ValidationError(_("passengers must be at least 1."))
         return search_trips(
             origin_id=origin,
             destination_id=destination,
@@ -141,5 +144,7 @@ def _display_currency(request) -> str | None:
 
     code = (request.query_params.get("display_currency") or "").upper() or None
     if code and not Currency.objects.filter(code=code, is_active=True).exists():
-        raise ValidationError({"display_currency": f"Unknown currency {code!r}."})
+        raise ValidationError(
+            {"display_currency": _("Unknown currency %(code)s.") % {"code": repr(code)}}
+        )
     return code

@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit.services import audit
 from apps.bookings.models import Booking
@@ -81,9 +82,9 @@ def _create_refund(booking: Booking, reason: str, percentage: Decimal) -> Refund
 
     booking = Booking.objects.select_for_update().get(pk=booking.pk)
     if booking.status != Booking.Status.CONFIRMED:
-        raise ApplicationError("Only a confirmed booking can be refunded.")
+        raise ApplicationError(_("Only a confirmed booking can be refunded."))
     if Refund.objects.filter(booking=booking, kind=Refund.Kind.CANCELLATION).exists():
-        raise ApplicationError("A refund already exists for this booking.")
+        raise ApplicationError(_("A refund already exists for this booking."))
     amounts = _amounts(booking, percentage)
     refund = Refund.objects.create(
         booking=booking,
@@ -210,7 +211,7 @@ def refund_full(*, booking: Booking, reason: str = "Trip cancelled") -> Refund:
 
 def retry_refund(*, refund: Refund) -> Refund:
     if refund.status != Refund.Status.FAILED:
-        raise ApplicationError("Only a failed refund can be retried.")
+        raise ApplicationError(_("Only a failed refund can be retried."))
     return _disburse(refund)
 
 

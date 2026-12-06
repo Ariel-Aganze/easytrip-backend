@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.geo.models import Country, Currency
@@ -84,6 +85,7 @@ class OperatorAdminSerializer(OperatorSerializer):
     class Meta(OperatorSerializer.Meta):
         fields = OperatorSerializer.Meta.fields + ["documents", "payout_accounts", "verified_by"]
 
+    @extend_schema_field(OperatorDocumentAdminSerializer(many=True))
     def get_documents(self, obj):
         return OperatorDocumentAdminSerializer(
             obj.documents.all(), many=True, context=self.context

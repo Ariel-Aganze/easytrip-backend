@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView, RetrieveAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -55,12 +57,14 @@ class BookingCancelView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=None, responses=BookingSerializer)
     def post(self, request, pk):
         booking = get_object_or_404(bookings_for_user(request.user), pk=pk)
         if booking.status == Booking.Status.CONFIRMED:
             raise ApplicationError(
-                "This booking is paid. Request a cancellation via /refunds/ "
-                "so the refund policy applies."
+                _(
+                    "This booking is paid. Request a cancellation via /refunds/ so the refund policy applies."
+                )
             )
         booking = services.cancel_booking(booking=booking)
         return Response(BookingSerializer(booking).data)
@@ -69,6 +73,7 @@ class BookingCancelView(APIView):
 class TripSeatMapView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request, trip_id):
         trip = get_object_or_404(
             Trip.objects.select_related("vehicle").prefetch_related("vehicle__seats"),

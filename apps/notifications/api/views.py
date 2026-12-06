@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -40,10 +41,14 @@ class NotificationListView(ListAPIView):
 class NotificationPreferenceView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=NotificationPreferenceSerializer)
     def get(self, request):
         pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
         return Response(NotificationPreferenceSerializer(pref).data)
 
+    @extend_schema(
+        request=NotificationPreferenceSerializer, responses=NotificationPreferenceSerializer
+    )
     def put(self, request):
         pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
         serializer = NotificationPreferenceSerializer(pref, data=request.data, partial=True)

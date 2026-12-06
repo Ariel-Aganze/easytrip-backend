@@ -4,6 +4,7 @@ import secrets
 
 from django.db import connection, transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.bookings.models import Booking
 from apps.common.exceptions import ApplicationError
@@ -60,7 +61,7 @@ def _ensure_can_scan(*, ticket: Ticket, user) -> None:
         return
     if is_active_agent_of(user, ticket.trip.operator_id):
         return
-    raise ApplicationError("You are not allowed to check in this ticket.")
+    raise ApplicationError(_("You are not allowed to check in this ticket."))
 
 
 @transaction.atomic
@@ -72,18 +73,18 @@ def validate_ticket(*, qr_token: str, scanned_by) -> Ticket:
         .first()
     )
     if ticket is None:
-        raise ApplicationError("Ticket not found.")
+        raise ApplicationError(_("Ticket not found."))
 
     _ensure_can_scan(ticket=ticket, user=scanned_by)
 
     if ticket.status == Ticket.Status.USED:
-        raise ApplicationError("This ticket has already been used.")
+        raise ApplicationError(_("This ticket has already been used."))
     if ticket.status == Ticket.Status.CANCELLED:
-        raise ApplicationError("This ticket has been cancelled.")
+        raise ApplicationError(_("This ticket has been cancelled."))
     if ticket.booking.status != Booking.Status.CONFIRMED:
-        raise ApplicationError("The booking for this ticket is not confirmed.")
+        raise ApplicationError(_("The booking for this ticket is not confirmed."))
     if ticket.trip.status == Trip.Status.CANCELLED:
-        raise ApplicationError("This trip has been cancelled.")
+        raise ApplicationError(_("This trip has been cancelled."))
 
     ticket.status = Ticket.Status.USED
     ticket.used_at = timezone.now()

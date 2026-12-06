@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.geo.models import City
@@ -38,5 +39,5 @@ class RouteSerializer(serializers.ModelSerializer):
         origin = attrs.get("origin") or getattr(self.instance, "origin", None)
         destination = attrs.get("destination") or getattr(self.instance, "destination", None)
         if origin and destination and origin == destination:
-            raise serializers.ValidationError("Origin and destination must be different.")
+            raise serializers.ValidationError(_("Origin and destination must be different."))
         return attrs

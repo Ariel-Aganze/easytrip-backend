@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.fleet.api.serializers import SeatSerializer
 from apps.fleet.models import Driver, Vehicle
+from apps.geo.fields import LocalDateTimeField
 from apps.geo.models import Currency
 from apps.routing.models import Route
 
@@ -21,6 +22,9 @@ class TripManagementSerializer(serializers.ModelSerializer):
     driver_name = serializers.CharField(source="driver.full_name", read_only=True, default=None)
     currency = serializers.SlugRelatedField(slug_field="code", queryset=Currency.objects.all())
     seats_available = serializers.IntegerField(read_only=True)
+    timezone = serializers.CharField(source="route.origin.timezone", read_only=True)
+    departure_local = LocalDateTimeField(source="*")
+    arrival_local = LocalDateTimeField(source="*", attr="arrival_datetime")
 
     class Meta:
         model = Trip
@@ -32,6 +36,9 @@ class TripManagementSerializer(serializers.ModelSerializer):
             "driver_name",
             "departure_datetime",
             "arrival_datetime",
+            "timezone",
+            "departure_local",
+            "arrival_local",
             "price",
             "currency",
             "status",
@@ -43,6 +50,9 @@ class TripManagementSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "timezone",
+            "departure_local",
+            "arrival_local",
             "status",
             "total_seats",
             "seats_booked",
@@ -63,6 +73,9 @@ class TripSearchResultSerializer(serializers.ModelSerializer):
     currency = serializers.CharField(source="currency.code", read_only=True)
     seats_available = serializers.IntegerField(read_only=True)
     duration_minutes = serializers.IntegerField(read_only=True)
+    timezone = serializers.CharField(source="route.origin.timezone", read_only=True)
+    departure_local = LocalDateTimeField(source="*")
+    arrival_local = LocalDateTimeField(source="*", attr="arrival_datetime")
 
     class Meta:
         model = Trip
@@ -73,6 +86,9 @@ class TripSearchResultSerializer(serializers.ModelSerializer):
             "destination",
             "departure_datetime",
             "arrival_datetime",
+            "timezone",
+            "departure_local",
+            "arrival_local",
             "duration_minutes",
             "price",
             "currency",

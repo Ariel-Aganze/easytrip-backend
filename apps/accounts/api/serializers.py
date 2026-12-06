@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -35,12 +36,12 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_phone_number(self, value: str) -> str:
         if User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError("A user with this phone number already exists.")
+            raise serializers.ValidationError(_("A user with this phone number already exists."))
         return value
 
     def validate_email(self, value: str | None) -> str | None:
         if value and User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(_("A user with this email already exists."))
         return value or None
 
     def validate_password(self, value: str) -> str:

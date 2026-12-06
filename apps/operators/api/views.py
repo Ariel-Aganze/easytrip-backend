@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
@@ -34,12 +36,13 @@ from .serializers import (
 def _my_operator(request) -> Operator:
     operator = get_operator_for_user(request.user)
     if operator is None:
-        raise NotFound("You do not have an operator profile yet.")
+        raise NotFound(_("You do not have an operator profile yet."))
     return operator
 
 
 # --- Operator self-service --------------------------------------------------
 class OperatorCreateView(APIView):
+    @extend_schema(request=OperatorSerializer, responses={201: OperatorSerializer})
     def post(self, request):
         serializer = OperatorSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -48,9 +51,11 @@ class OperatorCreateView(APIView):
 
 
 class OperatorMeView(APIView):
+    @extend_schema(responses=OperatorSerializer)
     def get(self, request):
         return Response(OperatorSerializer(_my_operator(request)).data)
 
+    @extend_schema(request=OperatorSerializer, responses=OperatorSerializer)
     def patch(self, request):
         operator = _my_operator(request)
         serializer = OperatorSerializer(operator, data=request.data, partial=True)
@@ -60,6 +65,7 @@ class OperatorMeView(APIView):
 
 
 class OperatorSubmitView(APIView):
+    @extend_schema(request=None, responses=OperatorSerializer)
     def post(self, request):
         operator = services.submit_operator_for_review(operator=_my_operator(request))
         return Response(OperatorSerializer(operator).data)
@@ -68,11 +74,15 @@ class OperatorSubmitView(APIView):
 class OperatorDocumentsView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
+    @extend_schema(responses=OperatorDocumentSerializer(many=True))
     def get(self, request):
         return Response(
             OperatorDocumentSerializer(_my_operator(request).documents.all(), many=True).data
         )
 
+    @extend_schema(
+        request=OperatorDocumentUploadSerializer, responses={201: OperatorDocumentSerializer}
+    )
     def post(self, request):
         serializer = OperatorDocumentUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -83,11 +93,13 @@ class OperatorDocumentsView(APIView):
 
 
 class PayoutAccountsView(APIView):
+    @extend_schema(responses=PayoutAccountSerializer(many=True))
     def get(self, request):
         return Response(
             PayoutAccountSerializer(_my_operator(request).payout_accounts.all(), many=True).data
         )
 
+    @extend_schema(request=PayoutAccountSerializer, responses={201: PayoutAccountSerializer})
     def post(self, request):
         serializer = PayoutAccountSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -101,6 +113,7 @@ class PayoutAccountsView(APIView):
 class AdminOperatorListView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(responses=OperatorSerializer(many=True))
     def get(self, request):
         qs = operators_by_status(request.query_params.get("status"))
         return Response(OperatorSerializer(qs, many=True).data)
@@ -109,6 +122,7 @@ class AdminOperatorListView(APIView):
 class AdminOperatorDetailView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(responses=OperatorAdminSerializer)
     def get(self, request, pk):
         operator = get_object_or_404(Operator, pk=pk)
         return Response(OperatorAdminSerializer(operator, context={"request": request}).data)
@@ -117,6 +131,7 @@ class AdminOperatorDetailView(APIView):
 class AdminOperatorApproveView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(request=None, responses=OperatorSerializer)
     def post(self, request, pk):
         operator = services.approve_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
@@ -128,6 +143,7 @@ class AdminOperatorApproveView(APIView):
 class AdminOperatorRejectView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(request=RejectSerializer, responses=OperatorSerializer)
     def post(self, request, pk):
         serializer = RejectSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -148,6 +164,7 @@ class AdminOperatorRejectView(APIView):
 class AdminOperatorSuspendView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(request=None, responses=OperatorSerializer)
     def post(self, request, pk):
         operator = services.suspend_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
@@ -159,6 +176,7 @@ class AdminOperatorSuspendView(APIView):
 class AdminOperatorReactivateView(APIView):
     permission_classes = [IsAdministrator]
 
+    @extend_schema(request=None, responses=OperatorSerializer)
     def post(self, request, pk):
         operator = services.reactivate_operator(
             operator=get_object_or_404(Operator, pk=pk), admin=request.user
@@ -168,11 +186,13 @@ class AdminOperatorReactivateView(APIView):
 
 
 class AgentListCreateView(APIView):
+    @extend_schema(responses=AgentMembershipSerializer(many=True))
     def get(self, request):
         return Response(
             AgentMembershipSerializer(agents_for_operator(_my_operator(request)), many=True).data
         )
 
+    @extend_schema(request=AddAgentSerializer, responses={201: AgentMembershipSerializer})
     def post(self, request):
         serializer = AddAgentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -185,6 +205,7 @@ class AgentListCreateView(APIView):
 
 
 class AgentRevokeView(APIView):
+    @extend_schema(request=None, responses=AgentMembershipSerializer)
     def post(self, request, pk):
         membership = get_object_or_404(AgentMembership, pk=pk)
         membership = services.revoke_agent(operator=_my_operator(request), membership=membership)
@@ -194,6 +215,7 @@ class AgentRevokeView(APIView):
 class MyOperatorsView(APIView):
     """For an agent: which operators they may act for."""
 
+    @extend_schema(responses=OperatorSerializer(many=True))
     def get(self, request):
         return Response(OperatorSerializer(operators_for_agent(request.user), many=True).data)
 

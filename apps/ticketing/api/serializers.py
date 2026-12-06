@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.geo.fields import LocalDateTimeField
+
 from ..models import Ticket
 
 
@@ -10,6 +12,8 @@ class TicketSerializer(serializers.ModelSerializer):
     origin = serializers.CharField(source="trip.route.origin.name", read_only=True)
     destination = serializers.CharField(source="trip.route.destination.name", read_only=True)
     departure_datetime = serializers.DateTimeField(source="trip.departure_datetime", read_only=True)
+    departure_local = LocalDateTimeField(source="trip")
+    timezone = serializers.CharField(source="trip.route.origin.timezone", read_only=True)
     operator_name = serializers.CharField(source="trip.operator.display_name", read_only=True)
     vehicle = serializers.SerializerMethodField()
     amount = serializers.DecimalField(
@@ -27,6 +31,8 @@ class TicketSerializer(serializers.ModelSerializer):
             "origin",
             "destination",
             "departure_datetime",
+            "departure_local",
+            "timezone",
             "operator_name",
             "vehicle",
             "passenger_name",

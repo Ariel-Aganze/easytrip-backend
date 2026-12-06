@@ -4,6 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.db.models import Sum
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
@@ -35,7 +36,9 @@ class OperatorPayoutListView(ListAPIView):
         )
         if status := self.request.query_params.get("status"):
             if status not in Payout.Status.values:
-                raise ValidationError({"status": f"Must be one of {Payout.Status.values}."})
+                raise ValidationError(
+                    {"status": _("Must be one of %(values)s.") % {"values": Payout.Status.values}}
+                )
             qs = qs.filter(status=status)
         return qs
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from rest_framework import generics, permissions, status
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, permissions, serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -22,6 +24,7 @@ class RegisterView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "register"
 
+    @extend_schema(request=RegisterSerializer, responses={201: UserSerializer})
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -39,11 +42,15 @@ class LoginView(TokenObtainPairView):
 class LogoutView(APIView):
     """Blacklist the refresh token so it can't be reused."""
 
+    @extend_schema(
+        request=inline_serializer("LogoutRequest", {"refresh": serializers.CharField()}),
+        responses={205: None},
+    )
     def post(self, request):
         try:
             RefreshToken(request.data["refresh"]).blacklist()
         except (KeyError, TokenError):
-            raise ValidationError("A valid refresh token is required.") from None
+            raise ValidationError(_("A valid refresh token is required.")) from None
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 

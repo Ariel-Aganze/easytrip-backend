@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView, get_object_or_404
@@ -11,6 +12,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdministrator
+from apps.geo.fields import LocalDateTimeField
+from apps.geo.timezones import local_date
 
 from .. import services
 from ..models import Trip
@@ -23,6 +26,9 @@ class AdminTripSerializer(serializers.ModelSerializer):
     driver_name = serializers.CharField(source="driver.full_name", default=None)
     currency = serializers.CharField(source="currency.code")
     seats_available = serializers.IntegerField()
+    timezone = serializers.CharField(source="route.origin.timezone")
+    departure_local = LocalDateTimeField(source="*")
+    arrival_local = LocalDateTimeField(source="*", attr="arrival_datetime")
 
     class Meta:
         model = Trip
@@ -38,6 +44,9 @@ class AdminTripSerializer(serializers.ModelSerializer):
             "driver_name",
             "departure_datetime",
             "arrival_datetime",
+            "timezone",
+            "departure_local",
+            "arrival_local",
             "price",
             "currency",
             "status",
@@ -55,7 +64,12 @@ class AdminTripSerializer(serializers.ModelSerializer):
 
 def _trips():
     return Trip.objects.select_related(
-        "operator", "route__origin", "route__destination", "vehicle", "driver", "currency"
+        "operator",
+        "route__origin",
+        "route__destination",
+        "vehicle",
+        "driver",
+        "currency",
     )
 
 
@@ -66,7 +80,7 @@ def _date(params, key):
     try:
         return date.fromisoformat(raw)
     except ValueError:
-        raise ValidationError({key: "Use YYYY-MM-DD."}) from None
+        raise ValidationError({key: _("Use YYYY-MM-DD.")}) from None
 
 
 class AdminTripListView(ListAPIView):
@@ -80,14 +94,19 @@ class AdminTripListView(ListAPIView):
         params = self.request.query_params
         if status := params.get("status"):
             if status not in Trip.Status.values:
-                raise ValidationError({"status": f"Must be one of {Trip.Status.values}."})
+                raise ValidationError(
+                    {"status": _("Must be one of %(values)s.") % {"values": Trip.Status.values}}
+                )
             qs = qs.filter(status=status)
         if operator := params.get("operator"):
             qs = qs.filter(operator_id=operator)
-        if date_from := _date(params, "date_from"):
-            qs = qs.filter(departure_datetime__date__gte=date_from)
-        if date_to := _date(params, "date_to"):
-            qs = qs.filter(departure_datetime__date__lte=date_to)
+        date_from, date_to = _date(params, "date_from"), _date(params, "date_to")
+        if date_from or date_to:
+            qs = qs.annotate(local_day=local_date())  # dates in each origin city
+        if date_from:
+            qs = qs.filter(local_day__gte=date_from)
+        if date_to:
+            qs = qs.filter(local_day__lte=date_to)
         return qs
 
 
@@ -109,7 +128,7 @@ class AdminTripCancelView(APIView):
     def post(self, request, pk):
         reason = (request.data.get("reason") or "").strip()
         if not reason:
-            raise ValidationError({"reason": "A reason is required."})
+            raise ValidationError({"reason": _("A reason is required.")})
         trip = services.cancel_trip(
             trip=get_object_or_404(Trip, pk=pk),
             reason=f"Cancelled by EASYTRIP: {reason}",

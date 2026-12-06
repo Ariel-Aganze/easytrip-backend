@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
+from apps.geo.fields import LocalDateTimeField
 from apps.geo.models import Currency
 from apps.trips.models import Trip
 
@@ -29,7 +31,7 @@ class BookingCreateSerializer(serializers.Serializer):
 
     def validate_passengers(self, value):
         if not value:
-            raise serializers.ValidationError("At least one passenger is required.")
+            raise serializers.ValidationError(_("At least one passenger is required."))
         return value
 
 
@@ -45,6 +47,8 @@ class BookingSerializer(serializers.ModelSerializer):
     passengers = PassengerSerializer(many=True, read_only=True)
     trip_label = serializers.SerializerMethodField()
     departure_datetime = serializers.DateTimeField(source="trip.departure_datetime", read_only=True)
+    departure_local = LocalDateTimeField(source="trip")
+    timezone = serializers.CharField(source="trip.route.origin.timezone", read_only=True)
     operator_name = serializers.CharField(source="trip.operator.display_name", read_only=True)
     can_review = serializers.SerializerMethodField()
     refund_status = serializers.SerializerMethodField()
@@ -68,6 +72,8 @@ class BookingSerializer(serializers.ModelSerializer):
             "passengers",
             "trip_label",
             "departure_datetime",
+            "departure_local",
+            "timezone",
             "operator_name",
             "can_review",
             "refund_status",

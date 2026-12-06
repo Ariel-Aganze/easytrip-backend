@@ -5,6 +5,7 @@ from datetime import date
 from django.db.models import F, QuerySet
 from django.utils import timezone
 
+from apps.geo.timezones import local_date
 from apps.operators.selectors import get_operator_for_user
 
 from .models import Trip
@@ -13,6 +14,7 @@ _SEARCH_RELATED = (
     "operator",
     "route",
     "route__origin",
+    "route__origin__country",
     "route__destination",
     "vehicle",
     "vehicle__vehicle_type",
@@ -43,9 +45,11 @@ def search_trips(
             status=Trip.Status.PUBLISHED,
             route__origin_id=origin_id,
             route__destination_id=destination_id,
-            departure_datetime__date=day,
             departure_datetime__gte=timezone.now(),
         )
+        # `day` is the traveller's calendar day in the origin city, not UTC.
+        .annotate(local_day=local_date())
+        .filter(local_day=day)
         .select_related(*_SEARCH_RELATED)
         .annotate(available=F("total_seats") - F("seats_booked"))
         .filter(available__gte=passengers)

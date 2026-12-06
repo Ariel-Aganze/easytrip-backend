@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.geo.fields import LocalDateTimeField
+
 from ..models import Booking
 
 
@@ -19,6 +21,8 @@ class OperatorBookingSerializer(serializers.ModelSerializer):
     payment_status = serializers.SerializerMethodField()
     trip_label = serializers.SerializerMethodField()
     departure_datetime = serializers.DateTimeField(source="trip.departure_datetime")
+    departure_local = LocalDateTimeField(source="trip")
+    timezone = serializers.CharField(source="trip.route.origin.timezone")
     passengers = serializers.SerializerMethodField()
 
     class Meta:
@@ -29,6 +33,8 @@ class OperatorBookingSerializer(serializers.ModelSerializer):
             "trip",
             "trip_label",
             "departure_datetime",
+            "departure_local",
+            "timezone",
             "passenger_name",
             "passenger_phone",
             "seat_number",

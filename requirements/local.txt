@@ -8,3 +8,4 @@ mypy>=1.11,<2
 django-stubs[compatible-mypy]>=5.1,<6
 pre-commit>=3.8,<5
 fakeredis>=2.20,<3
+polib>=1.2,<2  # compile translations (scripts/compile_translations.py)

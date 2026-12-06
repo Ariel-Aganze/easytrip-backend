@@ -2,6 +2,7 @@
 from django.dispatch import receiver
 
 from apps.bookings.signals import booking_cancelled, booking_confirmed
+from apps.geo.timezones import to_local
 
 from .models import Event
 from .services import dispatch
@@ -11,7 +12,10 @@ def _context(booking) -> dict:
     return {
         "reference": booking.reference,
         "route": f"{booking.trip.route.origin.name} → {booking.trip.route.destination.name}",
-        "departure": booking.trip.departure_datetime.strftime("%Y-%m-%d %H:%M"),
+        # in the departure city's local time, as printed on the ticket
+        "departure": to_local(
+            booking.trip.departure_datetime, booking.trip.route.origin.timezone
+        ).strftime("%Y-%m-%d %H:%M"),
         "seats": ", ".join(booking.passengers.values_list("seat_number", flat=True)),
         "amount": str(booking.ticket_total),
         "currency": booking.currency.code,

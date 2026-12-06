@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import serializers, status
 from rest_framework.response import Response
@@ -31,15 +32,15 @@ class PolicyInputSerializer(serializers.Serializer):
 
     def validate_tiers(self, tiers):
         if not tiers:
-            raise serializers.ValidationError("At least one tier is required.")
+            raise serializers.ValidationError(_("At least one tier is required."))
         hours = [t["min_hours_before"] for t in tiers]
         if len(hours) != len(set(hours)):
-            raise serializers.ValidationError("Each tier needs a different min_hours_before.")
+            raise serializers.ValidationError(_("Each tier needs a different min_hours_before."))
         ordered = sorted(tiers, key=lambda t: -t["min_hours_before"])
         for earlier, later in zip(ordered, ordered[1:], strict=False):
             if later["refund_percentage"] > earlier["refund_percentage"]:
                 raise serializers.ValidationError(
-                    "Cancelling later can't refund more than cancelling earlier."
+                    _("Cancelling later can't refund more than cancelling earlier.")
                 )
         return ordered
 

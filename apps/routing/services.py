@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.common.exceptions import ApplicationError
 
@@ -19,7 +20,7 @@ def create_route(
     is_active=True,
 ) -> Route:
     if Route.objects.filter(operator=operator, origin=origin, destination=destination).exists():
-        raise ApplicationError("You already have a route for this origin and destination.")
+        raise ApplicationError(_("You already have a route for this origin and destination."))
     return Route.objects.create(
         operator=operator,
         origin=origin,
@@ -41,7 +42,7 @@ def update_route(*, route: Route, **fields) -> Route:
         .exists()
     )
     if clash:
-        raise ApplicationError("You already have a route for this origin and destination.")
+        raise ApplicationError(_("You already have a route for this origin and destination."))
     for key, value in fields.items():
         setattr(route, key, value)
     route.save()
